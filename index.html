@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch Strike</title>
+<style>
+  :root { --paper:#fbf7ea; --line:#c9dcef; --margin:#f2a7a7; --ink:#26221d; --dim:#7a7264; --blue:#2f6fd6; --red:#e0483c; --green:#2f9e5b; --gold:#e8a91c;
+          --font:"Chalkboard SE","Marker Felt","Comic Sans MS",cursive; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--paper); color:var(--ink); font-family:var(--font); }
+  canvas#world { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:crosshair; }
+  .paper { background-color:var(--paper);
+    background-image:linear-gradient(90deg, transparent 58px, var(--margin) 58px, var(--margin) 60px, transparent 60px),
+                     repeating-linear-gradient(180deg, transparent 0 31px, var(--line) 31px 32px); }
+
+  .screen { position:fixed; inset:0; display:none; overflow:auto; padding:26px 20px 40px; z-index:5; }
+  .screen.on { display:block; }
+  .wrap { max-width:1020px; margin:0 auto; }
+  h1 { font-size:64px; margin:30px 0 4px; letter-spacing:1px; transform:rotate(-2deg); }
+  h1 .s { color:var(--red); }
+  h2 { font-size:30px; margin:0 0 6px; }
+  p.sub { color:var(--dim); font-size:19px; margin:0 0 22px; }
+  .btn { font-family:var(--font); font-size:21px; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:14px 18px 12px 20px;
+         padding:10px 22px; cursor:pointer; box-shadow:3px 4px 0 var(--ink); transition:transform .08s; }
+  .btn:hover { transform:translate(-1px,-2px) rotate(-1deg); }
+  .btn:active { transform:translate(2px,3px); box-shadow:1px 1px 0 var(--ink); }
+  .btn.big { font-size:27px; padding:14px 30px; background:#ffe680; }
+  .btn.go { background:#a8e6b8; }
+  .btn:disabled { opacity:.5; cursor:wait; transform:none; }
+  .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+
+  /* title */
+  .doodles { font-size:58px; margin:24px 0; letter-spacing:12px; }
+  .how { font-size:19px; line-height:1.7; max-width:640px; background:#fff; border:2px dashed var(--dim); border-radius:14px; padding:14px 20px; margin:22px 0; }
+  kbd { font-family:var(--font); border:2px solid var(--ink); border-radius:6px; padding:0 6px; background:#fff; font-size:15px; }
+
+  /* draw: the art studio */
+  .studio-wrap { max-width:1200px; }
+  .studio { display:flex; gap:14px; align-items:flex-start; }
+  .tools { display:grid; grid-template-columns:1fr 1fr; gap:6px; width:132px; flex:none; }
+  .tools hr { grid-column:1/-1; width:100%; border:0; border-top:2px dashed #cfc6b3; margin:2px 0; }
+  .tbtn { font-family:var(--font); font-size:20px; line-height:1.1; border:2px solid var(--ink); background:#fff; border-radius:10px; padding:5px 3px; cursor:pointer; }
+  .tbtn small { display:block; font-size:11.5px; }
+  .tbtn.on { background:#ffe680; box-shadow:inset 0 0 0 2px var(--ink); }
+  .tbtn:hover { transform:translateY(-1px); }
+  #clear { font-size:15px; }
+  .padcol { flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; }
+  .tbar { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .tbar[hidden] { display:none; }
+  .tbar .tbtn { min-width:56px; }
+  .tbar .sep { width:2px; align-self:stretch; background:#cfc6b3; margin:0 6px; }
+  .tbar .stamp { font-size:24px; min-width:46px; }
+  .colorbar { gap:10px; }
+  .colors { display:flex; flex-wrap:wrap; gap:4px; max-width:560px; }
+  .sw { width:26px; height:26px; border-radius:50%; border:2px solid #fff; outline:2px solid var(--ink); cursor:pointer; }
+  .sw.on { outline:3px solid var(--blue); transform:scale(1.18); }
+  .anycolor { font-size:22px; display:flex; align-items:center; gap:3px; cursor:pointer; }
+  .anycolor input { width:38px; height:30px; border:2px solid var(--ink); border-radius:8px; padding:0; background:#fff; cursor:pointer; }
+  .size { display:flex; align-items:center; gap:6px; font-size:17px; }
+  .size input { width:150px; accent-color:var(--ink); }
+  .size b { width:24px; }
+  .padbox { position:relative; }
+  #pad { width:100%; aspect-ratio:900/520; border:3px solid var(--ink); border-radius:10px; touch-action:none; cursor:crosshair; display:block;
+         background:#fff linear-gradient(180deg, transparent calc(100% - 1px), #eef3f9 0) 0 0 / 100% calc(100% / 13); box-shadow:4px 5px 0 rgba(0,0,0,.15); }
+  .hint { position:absolute; inset:0; display:grid; place-content:center; pointer-events:none; color:#c9c2b4; font-size:30px; text-align:center; }
+  .hint small { font-size:15px; }
+  .gallery { position:absolute; inset:8px; background:#fffdf6; border:3px solid var(--ink); border-radius:12px; padding:10px 14px; overflow:auto; z-index:2; }
+  .ghead { display:flex; justify-content:space-between; align-items:center; font-size:20px; margin-bottom:8px; }
+  .glist { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .gitem { position:relative; background:#fff; border:2px solid var(--ink); border-radius:10px; padding:8px; text-align:center; cursor:pointer; font-size:15px; }
+  .gitem:hover { background:#fff7cc; }
+  .gitem canvas { max-width:100%; height:70px; object-fit:contain; display:block; margin:0 auto 4px; }
+  .gdel { position:absolute; top:3px; right:3px; border:0; background:none; cursor:pointer; font-size:14px; color:var(--dim); }
+  .namebox { margin-top:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:19px; }
+  .namebox input { font-family:var(--font); font-size:20px; padding:7px 12px; border:2px solid var(--ink); border-radius:10px; width:260px; background:#fff; }
+  .step { display:inline-block; background:var(--ink); color:var(--paper); border-radius:999px; padding:2px 12px; font-size:15px; margin-bottom:6px; }
+  .warn { color:var(--red); font-size:18px; min-height:24px; }
+
+  /* result */
+  .result { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  .card { background:#fff; border:3px solid var(--ink); border-radius:16px 12px 18px 14px; padding:18px; box-shadow:4px 5px 0 rgba(0,0,0,.15); }
+  .verdict { text-align:center; }
+  .verdict .em { font-size:70px; line-height:1; }
+  .verdict .ty { font-size:40px; margin:6px 0 0; }
+  .verdict .nm { color:var(--dim); font-size:19px; }
+  .verdict .pic { display:grid; place-items:center; min-height:150px; margin:12px 0; background:repeating-linear-gradient(180deg,#fff 0 23px,#eef4fb 23px 24px); border-radius:10px; }
+  .verdict .pic canvas { max-width:100%; max-height:190px; }
+  .stat { display:grid; grid-template-columns:96px 1fr; gap:8px; align-items:center; font-size:17px; margin:5px 0; }
+  .bar { height:16px; border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:#fff; }
+  .bar i { display:block; height:100%; background:repeating-linear-gradient(45deg,var(--c,#2f6fd6) 0 6px,#fff0 6px 9px); }
+  .brain { border-bottom:2px dashed #ddd; padding:10px 0; font-size:17px; }
+  .brain:last-child { border:0; }
+  .brain b { font-size:19px; }
+  .brain .said { color:var(--dim); font-style:italic; margin-top:3px; }
+  .vote { display:grid; grid-template-columns:150px 1fr 46px; gap:8px; align-items:center; margin:3px 0; font-size:16px; }
+  .vote .bar { height:12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
+  .chip { font-family:var(--font); font-size:16px; border:2px solid var(--ink); border-radius:999px; background:#fff; padding:4px 11px; cursor:pointer; }
+  .chip.on { background:#ffe680; }
+  .final { color:var(--green); font-weight:bold; }
+  .spin { display:inline-block; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* hud */
+  #hud { position:fixed; inset:0; pointer-events:none; display:none; z-index:3; }
+  #hud.on { display:block; }
+  /* dark maps (lava, space): light writing so it can be read */
+  #hud.dark .tr, #hud.dark .lbl { color:#fff; text-shadow:0 0 4px #000, 0 0 8px #000; }
+  body.darkmap .banner { color:#fff; text-shadow:0 0 6px #000, 0 0 12px #000; }
+  .hp { position:absolute; left:18px; top:14px; width:300px; }
+  .hp .bar { height:22px; border-width:3px; }
+  .hp .bar i { --c:var(--red); transition:width .15s; }
+  .lbl { font-size:17px; margin-bottom:3px; text-shadow:0 0 4px var(--paper); }
+  .ink { position:absolute; left:18px; top:76px; width:220px; }
+  .ink .bar i { --c:#334; }
+  .tr { position:absolute; right:78px; top:12px; text-align:right; font-size:22px; text-shadow:0 0 5px var(--paper); }
+  .tr .wave { font-size:30px; }
+  .loadout { position:absolute; left:50%; transform:translateX(-50%); bottom:16px; display:flex; gap:12px; }
+  .loadout .slot { background:#fffd; border:2px solid var(--ink); border-radius:12px; padding:6px 10px; display:flex; gap:8px; align-items:center; font-size:16px; }
+  .loadout canvas { height:38px; }
+  .boost { position:absolute; right:18px; bottom:16px; background:#fffd; border:2px solid var(--ink); border-radius:12px; padding:7px 12px; font-size:17px; }
+  .banner { position:fixed; left:50%; top:22%; transform:translate(-50%,-50%) rotate(-2deg); font-size:54px; text-align:center; z-index:4; pointer-events:none;
+            text-shadow:3px 3px 0 #fff, -2px -2px 0 #fff; transition:opacity .4s; opacity:0; white-space:nowrap; }
+  .banner small { display:block; font-size:24px; color:var(--dim); }
+  .banner.on { opacity:1; }
+  .inkfull { position:absolute; left:50%; bottom:80px; transform:translateX(-50%); background:#ffe680; border:3px solid var(--ink); border-radius:14px; padding:8px 18px;
+             font-size:21px; display:none; animation:bob 1s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translate(-50%,-5px); } }
+  #pause { position:fixed; inset:0; background:#fbf7eae6; display:none; place-items:center; z-index:6; text-align:center; overflow:auto; }
+  #pause.on { display:grid; }
+  #pause .ptitle { font-size:46px; margin-bottom:12px; }
+  #pause small { display:block; font-size:17px; color:var(--dim); margin-top:10px; }
+  .ctl { background:#fff; border:3px solid var(--ink); border-radius:16px 12px 18px 14px; padding:12px 16px; text-align:left; max-width:680px; margin:0 0 16px; }
+  #pause .ctl { margin:0 auto 16px; }
+  .ctl h3 { margin:0 0 6px; font-size:20px; }
+  .ctl .opt { display:grid; grid-template-columns:120px 1fr; gap:8px; align-items:center; padding:6px 0; border-top:2px dashed #eee; font-size:17px; }
+  .ctl h3 + .opt { border-top:0; }
+  .ctl .chips { margin:0; }
+  .ctl .chip small { display:block; font-size:12px; color:var(--dim); margin:0; }
+  .ctlnow { position:absolute; right:18px; bottom:62px; background:#fffd; border:2px solid var(--ink); border-radius:12px; padding:5px 11px; font-size:15px; }
+  .tip { position:absolute; left:50%; top:64%; transform:translateX(-50%); background:#fffe; border:3px solid var(--ink); border-radius:14px; padding:10px 18px;
+         font-size:20px; text-align:center; transition:opacity .6s; opacity:0; }
+  .over .big { font-size:70px; margin:20px 0 0; }
+  /* codes + modes */
+  .modebox { margin:0 0 16px; }
+  .modebox .chips { margin:0; }
+  .modebox .chip { font-size:19px; padding:8px 16px; }
+  .modebox .chip small { display:block; font-size:12.5px; color:var(--dim); }
+  .codeon { display:inline-flex; gap:10px; align-items:center; background:#fff7cc; border:2px dashed var(--ink); border-radius:12px; padding:6px 12px; font-size:18px; margin:0 0 14px; }
+  .codeon:empty { display:none; }
+  .codes .card { margin-bottom:16px; }
+  .codes h3 { margin:0 0 10px; font-size:22px; }
+  .codes input[type=text] { font-family:var(--font); font-size:22px; padding:8px 12px; border:2px solid var(--ink); border-radius:10px; width:280px; text-transform:uppercase; background:#fff; }
+  .makegrid { display:grid; grid-template-columns:1fr 1fr; gap:12px 24px; margin-bottom:14px; font-size:18px; }
+  .makegrid label { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .makegrid input[type=range] { width:180px; accent-color:var(--ink); }
+  .makegrid b { width:34px; }
+  .msg { font-size:18px; margin-top:8px; min-height:24px; }
+  .msg.bad { color:var(--red); } .msg.good { color:var(--green); }
+  .crow { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:2px dashed #eee; font-size:18px; flex-wrap:wrap; }
+  .crow:first-child { border-top:0; }
+  .crow .word { font-size:22px; letter-spacing:1px; min-width:140px; }
+  .crow .what { color:var(--dim); flex:1; }
+  .crow .btn { font-size:16px; padding:5px 12px; box-shadow:2px 2px 0 var(--ink); }
+  .teamtxt { font-size:18px; }
+  /* 🪄 auto-draw + 👑 owner panel */
+  #autoBtn { background:linear-gradient(135deg,#ffe680,#f6a6ff); }
+  #autoBtn[hidden], #ownerBtn[hidden], #ownerPauseBtn[hidden] { display:none; }
+  #ownerBox { position:fixed; inset:0; background:#1d1a17b3; display:none; place-items:center; z-index:9; overflow:auto; padding:20px; }
+  #ownerBox.on { display:grid; }
+  #ownerBox .ocard { background:#fffdf6; border:3px solid var(--ink); border-radius:18px; box-shadow:6px 6px 0 var(--ink); padding:20px 26px; width:min(760px,96vw); }
+  #ownerBox .ptitle { font-size:34px; margin-bottom:4px; }
+  #ownerBox h3 { margin:16px 0 8px; font-size:20px; }
+  #ownerBox .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  #ownerBox .chip { font-size:17px; padding:7px 14px; }
+  .ogrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .ogrid .btn { font-size:16px; padding:8px 10px; box-shadow:2px 2px 0 var(--ink); }
+  .ogrid .btn:disabled { opacity:.4; cursor:default; }
+  .ohint { color:var(--dim); font-size:16px; min-height:20px; }
+  .crow.secret .word { color:#a050c8; }
+  /* 📖 chapters + 🗺️ maps */
+  .chgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:8px 0 18px; }
+  .chcard { position:relative; border:3px solid var(--ink); border-radius:14px; padding:10px 12px 12px; background:#fff; cursor:pointer; text-align:left; font-family:var(--font); box-shadow:3px 3px 0 var(--ink); }
+  .chcard:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .chcard .pic { height:64px; border-radius:9px; border:2px solid var(--ink); display:grid; place-items:center; font-size:34px; margin-bottom:8px; }
+  .chcard b { display:block; font-size:17px; }
+  .chcard small { color:var(--dim); font-size:13px; display:block; line-height:1.25; }
+  .chcard .tag { position:absolute; top:-10px; right:-8px; background:#ffe680; border:2px solid var(--ink); border-radius:999px; padding:1px 8px; font-size:13px; }
+  .chcard:disabled { opacity:.45; cursor:default; }
+  .chcard.on { outline:4px solid var(--blue); }
+  .over .big.win { color:var(--green); }
+  #ownerBox .codes .card { background:#fff; border:2px solid var(--ink); border-radius:14px; padding:12px 16px; margin-bottom:10px; }
+  #ownerBox .codes h3 { margin:0 0 8px; font-size:18px; }
+  #ownerBox .makegrid { grid-template-columns:1fr; gap:8px; }
+  #pause .why { color:var(--red); font-size:19px; max-width:620px; margin:0 auto 12px; }
+  #check { position:fixed; left:18px; top:120px; z-index:7; display:none; background:#fff; border:3px solid var(--ink); border-radius:14px; padding:10px 14px;
+           font-size:15px; width:290px; box-shadow:4px 5px 0 rgba(0,0,0,.15); }
+  #check.on { display:block; }
+  #check h4 { margin:0 0 6px; font-size:17px; }
+  #check .keys { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin:6px 0; }
+  #check .k { border:2px solid #ccc; border-radius:7px; text-align:center; padding:2px 0; color:#aaa; }
+  #check .k.on { border-color:var(--ink); background:#ffe680; color:var(--ink); }
+  #check .line { margin:3px 0; }
+  #check .bad { color:var(--red); }
+  #check .good { color:var(--green); }
+  .score { font-size:30px; margin:8px 0 26px; }
+  @media (max-width:820px) { .result { grid-template-columns:1fr; } .studio { flex-direction:column; } .tools { grid-template-columns:repeat(6, 1fr); width:100%; } h1 { font-size:44px; } }
+</style>
+</head>
+<body class="paper">
+<canvas id="world"></canvas>
+
+<div id="hud">
+  <div class="hp"><div class="lbl" id="hpTxt">❤️ 100</div><div class="bar"><i id="hpBar" style="width:100%"></i></div></div>
+  <div class="ink"><div class="lbl">✏️ Ink <span id="inkTxt">0</span>/100</div><div class="bar"><i id="inkBar" style="width:0"></i></div></div>
+  <div class="tr"><div class="wave" id="waveTxt">Wave 1</div><div id="scoreTxt">Score 0</div><div id="leftTxt"></div></div>
+  <div class="loadout"><div class="slot" id="slotVeh"></div><div class="slot" id="slotGun"></div></div>
+  <div class="boost" id="boostTxt">Space: Boost</div>
+  <div class="ctlnow" id="ctlNow"></div>
+  <div class="tip" id="tip"></div>
+  <div class="inkfull" id="inkFull">✏️ Ink full! Press <kbd>Q</kbd> to draw a NEW gun</div>
+</div>
+<div class="banner" id="banner"></div>
+<div id="check"></div>
+<div id="pause"><div>
+  <div class="ptitle">⏸️ Paused</div>
+  <div class="why" id="pauseWhy"></div>
+  <div class="ctl ctlbox"></div>
+  <div class="row" style="justify-content:center">
+    <button class="btn big go" id="resumeBtn">▶ Keep playing</button>
+    <button class="btn" id="checkBtn">🔧 Controls check</button>
+    <button class="btn" id="ownerPauseBtn" hidden>👑 Owner panel</button>
+  </div>
+  <small><kbd>Esc</kbd> also keeps going · <kbd>C</kbd> shows the controls check while you play</small>
+</div></div>
+
+<div id="ownerBox"><div class="ocard">
+  <div class="ptitle">👑 Owner panel</div>
+  <div class="ohint" id="ownerHint"></div>
+  <h3>⚡ Powers <small class="ohint">(click to switch on / off, they stay on)</small></h3>
+  <div class="chips" id="ownPowers"></div>
+  <h3>⚔️ In the battle</h3>
+  <div class="ogrid" id="ownActs"></div>
+  <h3>🎁 Codes <small class="ohint">(only the owner can make them — players type them in 🎁 Codes)</small></h3>
+  <div class="codes">
+    <div class="card">
+      <h3>🛠️ Make a code</h3>
+      <div class="makegrid">
+        <label>🔤 Code word <input type="text" id="mkWord" maxlength="20" placeholder="e.g. ARMY" autocomplete="off"></label>
+        <label>✏️ Ink to start with <input type="range" id="mkInk" min="0" max="100" step="10" value="50"> <b id="mkInkTxt">50</b></label>
+        <label>🟦 Minions <small>(bite monsters)</small> <input type="range" id="mkMin" min="0" max="20" value="3"> <b id="mkMinTxt">3</b></label>
+        <label>🧍 People <small>(shoot for you)</small> <input type="range" id="mkPpl" min="0" max="20" value="2"> <b id="mkPplTxt">2</b></label>
+      </div>
+      <button class="btn big" id="mkSave">💾 Save my code</button>
+      <div class="msg" id="mkMsg"></div>
+    </div>
+    <div class="card">
+      <h3>📜 All the codes</h3>
+      <div id="codeList"></div>
+    </div>
+  </div>
+  <h3>🧰 Other</h3>
+  <div class="row">
+    <button class="btn" id="ownReset">🏆 Reset best score</button>
+    <button class="btn" id="ownLeave">🚪 Leave owner mode</button>
+    <button class="btn big go" id="ownClose">✔ Done</button>
+  </div>
+  <small class="ohint"><kbd>O</kbd> opens this in a battle · <kbd>Esc</kbd> closes it</small>
+</div></div>
+
+<!-- TITLE -->
+<section class="screen paper on" id="sTitle">
+  <div class="wrap">
+    <h1>✏️ SKETCH <span class="s">STRIKE</span></h1>
+    <p class="sub">Draw it. Drive it. Blast it.</p>
+    <div class="doodles">🔫🚗🚀🪖✈️🏹</div>
+    <div class="how">
+      1. ✏️ Draw <b>any gun</b>: pistol, shotgun, sniper, rocket launcher, laser, flamethrower…<br>
+      2. ✏️ Draw <b>any vehicle</b>: car, tank, plane, helicopter, boat, bike, train…<br>
+      3. 🧠 The game looks at your drawing and works out what it is. Each one fights differently!<br>
+      4. 💥 Your drawings come to life. Fight the scribble monsters and the giant 🩷 Eraser, or the 🔴 red team in ⚔️ Team Battle.<br>
+      5. 🎁 Type a code (the 👑 owner makes them) to start with ink, 🟦 minions and 🧍 people on your team.<br>
+      6. 📖 Play the 8 story chapters to open new 🗺️ maps: desert, snow, city, islands, lava and space!<br>
+      <kbd>W A S D</kbd> or arrows drive · 🖱️ aim + click to shoot · <kbd>F</kbd> auto-shoot · <kbd>Space</kbd> boost · <kbd>Q</kbd> redraw gun when ink is full · <kbd>Esc</kbd> pause + controls · <kbd>C</kbd> controls check
+    </div>
+    <div class="ctl ctlbox"></div>
+    <div class="modebox"></div>
+    <div class="codeon" id="codeOn"></div>
+    <div class="row">
+      <button class="btn big" id="startBtn">✏️ Start drawing</button>
+      <button class="btn" id="chapBtn">📖 Chapters &amp; 🗺️ Maps</button>
+      <button class="btn" id="codesBtn">🎁 Codes</button>
+      <button class="btn" id="ownerBtn" hidden>👑 Owner panel</button>
+      <button class="btn" id="lastBtn" style="display:none">🔁 Use my last drawings</button>
+    </div>
+    <p class="sub" id="bestTxt" style="margin-top:18px"></p>
+  </div>
+</section>
+
+<!-- DRAW -->
+<section class="screen paper" id="sDraw">
+  <div class="wrap studio-wrap">
+    <span class="step" id="drawStep">Step 1 of 2</span>
+    <h2 id="drawTitle">Draw any GUN</h2>
+    <p class="sub" id="drawSub">Point it to the right →. Big and clear works best!</p>
+    <div class="studio">
+      <div class="tools">
+        <button class="tbtn on" data-mode="draw">✏️<small>Draw</small></button>
+        <button class="tbtn" data-mode="fill">🪣<small>Fill</small></button>
+        <button class="tbtn" data-mode="erase">🩹<small>Eraser</small></button>
+        <button class="tbtn" data-mode="stamp">⭐<small>Stamps</small></button>
+        <hr>
+        <button class="tbtn" id="mirV" title="draw on both sides">↔️<small>Mirror</small></button>
+        <button class="tbtn" id="mirH" title="draw top and bottom">↕️<small>Mirror</small></button>
+        <button class="tbtn on" id="smoothBtn" title="steadies shaky lines">〰️<small>Smooth</small></button>
+        <hr>
+        <button class="tbtn" id="undo">↩️<small>Undo</small></button>
+        <button class="tbtn" id="redo">↪️<small>Redo</small></button>
+        <button class="tbtn" id="clear">🗑️ Clear</button>
+        <button class="tbtn" id="galleryBtn">📂<small>My drawings</small></button>
+      </div>
+      <div class="padcol">
+        <div class="tbar" id="brushBar"></div>
+        <div class="tbar" id="stampBar" hidden></div>
+        <div class="tbar colorbar">
+          <div class="colors" id="colors"></div>
+          <label class="anycolor" title="any colour you want">🎨<input type="color" id="colorIn"></label>
+          <label class="size">Size <input type="range" id="sizeIn" min="1" max="40" value="6"> <b id="sizeTxt">6</b></label>
+        </div>
+        <div class="padbox">
+          <canvas id="pad" width="900" height="520"></canvas>
+          <div class="hint" id="padHint">draw here ✏️<br><small>hold Shift with a shape for a perfect square or circle</small></div>
+          <div class="gallery" id="gallery" hidden>
+            <div class="ghead"><b>📂 My drawings</b> <button class="tbtn" id="galClose">✕</button></div>
+            <div class="glist" id="galList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="namebox">
+      🏷️ Name it (if you want): <input id="nameIn" maxlength="40" placeholder="e.g. Mega Laser 3000">
+      <button class="btn" id="autoBtn" hidden title="the magic pencil draws what you typed">🪄 Auto-draw</button>
+      <button class="btn big" id="makeBtn">✨ Make it real!</button>
+    </div>
+    <div class="warn" id="drawWarn"></div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section class="screen paper" id="sResult">
+  <div class="wrap">
+    <h2 id="resTitle">🧠 What did you draw?</h2>
+    <div class="result">
+      <div class="card verdict" id="verdict"></div>
+      <div class="card" id="brains"></div>
+    </div>
+    <div class="row" style="margin-top:20px">
+      <button class="btn" id="redrawBtn">✏️ Draw it again</button>
+      <button class="btn big go" id="nextBtn">Next →</button>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTERS + MAPS -->
+<section class="screen paper" id="sChapters">
+  <div class="wrap">
+    <h2>📖 Chapters</h2>
+    <p class="sub">Play the story in order. Beat a chapter to open the next one and its 🗺️ map.</p>
+    <div class="chgrid" id="chapList"></div>
+    <h2>🗺️ Maps <small class="sub">for 👾 Monster Waves and ⚔️ Team Battle</small></h2>
+    <div class="chgrid" id="mapList"></div>
+    <div class="row">
+      <button class="btn" id="chapBack">← Back</button>
+      <span class="sub" id="chapMsg"></span>
+    </div>
+  </div>
+</section>
+
+<!-- CODES -->
+<section class="screen paper codes" id="sCodes">
+  <div class="wrap">
+    <h2>🎁 Codes</h2>
+    <p class="sub">Got a code? Type it in and you start every battle with extra ink and a team of helpers. 👑 The owner makes the codes.</p>
+    <div class="card">
+      <h3>⌨️ Type a code</h3>
+      <div class="row"><input type="text" id="codeIn" maxlength="20" placeholder="TYPE A CODE" autocomplete="off"> <button class="btn go" id="codeUse">✅ Use it</button></div>
+      <div class="msg" id="codeMsg"></div>
+    </div>
+    <button class="btn" id="codesBack">← Back</button>
+  </div>
+</section>
+
+<!-- GAME OVER -->
+<section class="screen paper over" id="sOver">
+  <div class="wrap">
+    <div class="big" id="overBig">💥 Erased!</div>
+    <div class="score" id="overTxt"></div>
+    <div class="row" id="chapWinRow" hidden style="justify-content:center">
+      <button class="btn big go" id="chapNext">▶ Next chapter</button>
+      <button class="btn" id="chapMenu">📖 Chapters</button>
+    </div>
+    <div class="modebox"></div>
+    <div class="row">
+      <button class="btn big go" id="againBtn">🔁 Play again</button>
+      <button class="btn" id="newBtn">✏️ Draw new things</button>
+    </div>
+  </div>
+</section>
+
+<script defer src="nullp-widget.js" data-game="Sketch Strike (draw any gun and any vehicle; the game recognizes the drawing, then you drive it and fight scribble monsters)"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const gauss = (v, m, s) => Math.exp(-((v - m) ** 2) / (2 * s * s));
+
+// ======================================================================= the types
+// words: what the 🧠 AI eyes (and your name) can say to pick this type. Earliest word in the sentence wins.
+const GUNS = {
+  pistol:     { name: "Pistol",           emoji: "🔫", words: ["pistol", "handgun", "revolver", "glock", "derringer", "six shooter", "colt"], dmg: 16, rate: 3.2, speed: 900, spread: .04, count: 1, range: 650, info: "Quick and steady." },
+  rifle:      { name: "Assault Rifle",    emoji: "💥", words: ["assault rifle", "rifle", "ak-47", "ak47", "ak 47", "m16", "carbine", "musket"], dmg: 11, rate: 8, speed: 1000, spread: .07, count: 1, range: 720, info: "Fast shots, good range." },
+  machinegun: { name: "Machine Gun",      emoji: "⚙️", words: ["machine gun", "machinegun", "submachine", "smg", "uzi", "tommy gun", "automatic"], dmg: 8, rate: 12, speed: 950, spread: .12, count: 1, range: 620, info: "Sprays bullets everywhere." },
+  minigun:    { name: "Minigun",          emoji: "🌀", words: ["minigun", "mini gun", "gatling", "chaingun", "chain gun"], dmg: 6, rate: 26, speed: 950, spread: .18, count: 1, range: 600, spin: true, info: "Spins up… then shreds." },
+  shotgun:    { name: "Shotgun",          emoji: "💨", words: ["shotgun", "shot gun", "double barrel", "double-barrel", "blunderbuss"], dmg: 9, rate: 1.3, speed: 820, spread: .45, count: 8, range: 340, info: "Huge blast up close." },
+  sniper:     { name: "Sniper Rifle",     emoji: "🎯", words: ["sniper", "scope", "marksman", "long rifle"], dmg: 80, rate: .9, speed: 1900, spread: 0, count: 1, range: 1400, pierce: 3, info: "Goes through 3 monsters." },
+  rocket:     { name: "Rocket Launcher",  emoji: "🚀", words: ["rocket launcher", "bazooka", "rpg", "missile launcher", "launcher", "missile", "rocket"], dmg: 48, rate: 1, speed: 540, spread: .02, count: 1, range: 850, kind: "rocket", splash: 100, info: "Rockets explode on impact." },
+  grenade:    { name: "Grenade Launcher", emoji: "💣", words: ["grenade launcher", "grenade", "bomb", "dynamite"], dmg: 42, rate: 1.2, speed: 560, spread: 0, count: 1, range: 560, kind: "grenade", splash: 115, info: "Lobs bombs where you aim." },
+  laser:      { name: "Laser Blaster",    emoji: "⚡", words: ["laser", "ray gun", "raygun", "blaster", "phaser", "plasma", "space gun", "lightning"], dps: 75, range: 720, kind: "laser", info: "A beam that hits everything in a line." },
+  flame:      { name: "Flamethrower",     emoji: "🔥", words: ["flamethrower", "flame thrower", "flame", "fire", "torch"], dmg: 3.4, rate: 30, speed: 400, spread: .35, count: 1, range: 240, kind: "flame", pierce: 99, info: "Burns a whole crowd." },
+  water:      { name: "Water Gun",        emoji: "💦", words: ["water gun", "water pistol", "squirt", "super soaker", "water"], dmg: 3, rate: 14, speed: 720, spread: .1, count: 1, range: 500, kind: "water", knock: 480, info: "Tiny damage, HUGE push." },
+  bow:        { name: "Bow",              emoji: "🏹", words: ["crossbow", "bow", "arrow", "slingshot", "sling shot"], dmg: 36, rate: 1.6, speed: 1150, spread: 0, count: 1, range: 950, pierce: 2, kind: "arrow", info: "Arrows go through 2 monsters." },
+  cannon:     { name: "Cannon",           emoji: "🧨", words: ["cannon", "artillery", "howitzer"], dmg: 58, rate: .65, speed: 650, spread: 0, count: 1, range: 820, pierce: 6, kind: "ball", knock: 300, info: "Big ball bowls through them." },
+};
+const GENERIC_GUN = ["gun", "weapon", "firearm", "shooter", "blaster"];
+
+const VEHICLES = {
+  car:        { name: "Car",        emoji: "🚗", words: ["car", "automobile", "sedan", "jeep", "taxi", "race car", "racecar", "sports car", "convertible", "suv"], speed: 330, hp: 120, ram: 22, turn: 6, accel: 5, info: "Fast and nimble. Nitro boost!" },
+  truck:      { name: "Truck",      emoji: "🚚", words: ["truck", "bus", "van", "lorry", "fire truck", "firetruck", "ambulance", "tractor", "monster truck"], speed: 250, hp: 220, ram: 45, turn: 3.5, accel: 3, info: "Tough. Rams monsters flat." },
+  tank:       { name: "Tank",       emoji: "🪖", words: ["tank", "armored", "armoured", "panzer"], speed: 165, hp: 340, ram: 30, turn: 2.6, accel: 3, armor: .3, gunMul: 1.25, ability: "armor", info: "Slow, super tough, +25% gun damage." },
+  motorbike:  { name: "Motorbike",  emoji: "🏍️", words: ["motorcycle", "motorbike", "motor bike", "dirt bike", "scooter", "moped", "chopper bike"], speed: 410, hp: 85, ram: 14, turn: 8, accel: 7, info: "The fastest thing on wheels." },
+  bicycle:    { name: "Bicycle",    emoji: "🚲", words: ["bicycle", "bike", "cycle", "bmx", "unicycle"], speed: 280, hp: 80, ram: 8, turn: 9, accel: 6, regen: 3, info: "Heals itself as you pedal." },
+  plane:      { name: "Plane",      emoji: "✈️", words: ["airplane", "aeroplane", "plane", "jet", "aircraft", "fighter", "glider", "bomber"], speed: 430, hp: 95, ram: 16, turn: 3.4, accel: 4, fly: true, minSpeed: .35, info: "Flies over everything, never stops." },
+  helicopter: { name: "Helicopter", emoji: "🚁", words: ["helicopter", "chopper", "heli", "copter"], speed: 270, hp: 125, ram: 10, turn: 6, accel: 4, fly: true, info: "Flies and can hover." },
+  boat:       { name: "Boat",       emoji: "🚤", words: ["boat", "ship", "yacht", "sailboat", "canoe", "kayak", "raft", "speedboat", "pirate"], speed: 300, hp: 140, ram: 18, turn: 5, accel: 4, water: true, info: "Zooms on water, slow on land." },
+  submarine:  { name: "Submarine",  emoji: "🫧", words: ["submarine", "sub"], speed: 270, hp: 150, ram: 18, turn: 4, accel: 4, water: true, dive: true, info: "Half damage while in water." },
+  rocketship: { name: "Rocket Ship",emoji: "🚀", words: ["rocket", "spaceship", "space ship", "shuttle", "ufo", "flying saucer", "spacecraft", "starship"], speed: 390, hp: 105, ram: 20, turn: 4.5, accel: 6, fly: true, info: "Flies. Huge boost blast." },
+  train:      { name: "Train",      emoji: "🚂", words: ["train", "locomotive", "railway", "tram", "steam engine"], speed: 290, hp: 300, ram: 60, turn: 1.9, accel: 2, info: "Hard to turn. Unstoppable rams." },
+  skateboard: { name: "Skateboard", emoji: "🛹", words: ["skateboard", "skate board", "hoverboard", "skates"], speed: 300, hp: 70, ram: 6, turn: 10, accel: 8, scoreMul: 1.5, info: "Tricky, but ×1.5 score!" },
+};
+const GENERIC_VEH = ["vehicle", "transport", "machine", "wheels"];
+
+const MYSTERY_GUN = { name: "Mystery Blaster", emoji: "❓", info: "Nobody knows what it does…" };
+const MYSTERY_VEH = { name: "Mystery Ride",    emoji: "❓", info: "A bit of everything." };
+function mysteryGun(seed) {
+  const r = (n) => ((Math.sin(seed * 9301 + n * 49297) + 1) / 2);
+  return { ...MYSTERY_GUN, dmg: 8 + r(1) * 20, rate: 2 + r(2) * 8, speed: 700 + r(3) * 600, spread: r(4) * .25, count: 1 + Math.floor(r(5) * 3), range: 500 + r(6) * 400 };
+}
+const MYSTERY_VEH_STATS = { ...MYSTERY_VEH, speed: 300, hp: 140, ram: 20, turn: 5, accel: 5 };
+const typesOf = (kind) => (kind === "gun" ? GUNS : VEHICLES);
+const typeInfo = (kind, type, seed) => (type === "mystery" ? (kind === "gun" ? mysteryGun(seed) : MYSTERY_VEH_STATS) : typesOf(kind)[type]);
+
+// ======================================================================= recognising: 🧠 words
+// Finds the type whose word comes FIRST in a sentence ("a line drawing of a car with four wheels" → car).
+function matchWords(kind, text) {
+  const t = " " + String(text || "").toLowerCase().replace(/[^a-z0-9\- ]+/g, " ") + " ";
+  let best = null;
+  for (const [type, T] of Object.entries(typesOf(kind))) {
+    for (const w of T.words) {
+      const m = new RegExp(`[^a-z]${w.replace(/[-]/g, "\\-")}(?:s|es)?[^a-z]`).exec(t);
+      if (m && (!best || m.index < best.at || (m.index === best.at && w.length > best.len))) best = { type, at: m.index, len: w.length, word: w };
+    }
+  }
+  if (best) return best;
+  const generic = (kind === "gun" ? GENERIC_GUN : GENERIC_VEH).find((w) => new RegExp(`[^a-z]${w}s?[^a-z]`).test(t));
+  return generic ? { type: null, generic: true, word: generic } : null;
+}
+
+// ======================================================================= recognising: ✏️ shape brain
+// Reads the pencil lines themselves: how long vs tall, round wheels at the bottom, straight barrels, rotors…
+function analyze(strokes) {
+  const pts = strokes.flatMap((s) => s.pts);
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const W = Math.max(20, maxX - minX), H = Math.max(20, maxY - minY);
+  const nx = (x) => (x - minX) / W, ny = (y) => (y - minY) / H;
+  const circles = [], hlines = [], curves = [];
+  for (const s of strokes) {
+    const P = s.pts;
+    if (P.length < 3) continue;
+    let len = 0, a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+    for (let i = 0; i < P.length; i++) {
+      if (i) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      a = Math.min(a, P[i][0]); c = Math.max(c, P[i][0]); b = Math.min(b, P[i][1]); d = Math.max(d, P[i][1]);
+    }
+    const sw = Math.max(1, c - a), sh = Math.max(1, d - b), big = Math.max(sw, sh);
+    const chord = Math.hypot(P.at(-1)[0] - P[0][0], P.at(-1)[1] - P[0][1]);
+    const closed = len > 30 && chord < .28 * big + 8;
+    if (closed && sw / sh > .55 && sw / sh < 1.8) {
+      const cx = (a + c) / 2, cy = (b + d) / 2, rs = P.map((p) => Math.hypot(p[0] - cx, p[1] - cy));
+      const mean = rs.reduce((x, y) => x + y, 0) / rs.length, sd = Math.sqrt(rs.reduce((x, y) => x + (y - mean) ** 2, 0) / rs.length);
+      if (sd / mean < .3) circles.push({ x: nx(cx), y: ny(cy), r: (sw + sh) / 4 / H });
+    }
+    if (len > 0 && chord / len > .9 && chord > .3 * W) {
+      const dx = Math.abs(P.at(-1)[0] - P[0][0]), dy = Math.abs(P.at(-1)[1] - P[0][1]);
+      if (dy < .3 * dx) hlines.push({ y: ny((P[0][1] + P.at(-1)[1]) / 2), x0: nx(a), x1: nx(c), len: dx / W });
+    }
+    if (!closed && chord / len < .8 && sh > .65 * H && sw < .45 * W) curves.push({ x: nx((a + c) / 2) });
+  }
+  const GX = 20, GY = 10, grid = Array.from({ length: GY }, () => new Uint8Array(GX));
+  const mark = (x, y) => { grid[clamp(Math.floor(ny(y) * GY), 0, GY - 1)][clamp(Math.floor(nx(x) * GX), 0, GX - 1)] = 1; };
+  for (const s of strokes) {
+    if (s.pts.length === 1) mark(...s.pts[0]);
+    for (let i = 1; i < s.pts.length; i++) {
+      const [x0, y0] = s.pts[i - 1], [x1, y1] = s.pts[i], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3));
+      for (let k = 0; k <= n; k++) mark(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n);
+    }
+  }
+  const colExt = [], rowW = [];
+  let filled = 0;
+  for (let c = 0; c < GX; c++) { let lo = -1, hi = -1; for (let r = 0; r < GY; r++) if (grid[r][c]) { if (lo < 0) lo = r; hi = r; filled++; } colExt.push(lo < 0 ? 0 : (hi - lo + 1) / GY); }
+  for (let r = 0; r < GY; r++) { let lo = -1, hi = -1; for (let c = 0; c < GX; c++) if (grid[r][c]) { if (lo < 0) lo = c; hi = c; } rowW.push(lo < 0 ? 0 : (hi - lo + 1) / GX); }
+  // clusters of columns with ink in the bottom 40% (a handle; a magazine makes a 2nd one)
+  let clusters = 0, inRun = false;
+  for (let c = 0; c < GX; c++) { const on = grid[6][c] || grid[7][c] || grid[8][c] || grid[9][c]; if (on && !inRun) clusters++; inRun = !!on; }
+  return { aspect: W / H, circles, hlines, curves, colExt, rowW, density: filled / (GX * GY), bottomClusters: clusters, strokes: strokes.length };
+}
+
+function shapeGuess(kind, f) {
+  const a = f.aspect, S = {};
+  const nonzero = f.colExt.filter((v) => v > 0), thick = nonzero.filter((v) => v >= .6).length / Math.max(1, nonzero.length);
+  if (kind === "gun") {
+    const longH = f.hlines.filter((l) => l.len > .45), topC = f.circles.filter((c) => c.y < .45).length, botC = f.circles.filter((c) => c.y > .55 && c.r > .12).length;
+    S.pistol = gauss(a, 1.3, .4) * 1.2 + .1;
+    S.rifle = gauss(a, 2.3, .6) + .15;
+    S.machinegun = gauss(a, 2.4, .6) * .6 + (f.bottomClusters >= 2 ? .7 : 0);
+    S.minigun = longH.length >= 3 ? 1.6 : 0;
+    S.shotgun = (longH.length === 2 && Math.abs(longH[0].y - longH[1].y) < .5 ? 1.5 : 0) + gauss(a, 2.6, .7) * .2;
+    S.sniper = gauss(a, 4, 1) * 1.1 + (topC ? .9 : 0);
+    S.rocket = (thick > .6 && a > 1.6 ? 1.3 : 0) + gauss(a, 3, 1) * .2;
+    S.cannon = botC >= 1 && thick > .35 ? 1.2 : 0;
+    S.bow = f.curves.length ? 1.3 : 0;
+    S.grenade = f.circles.length === 1 && a > .7 && a < 1.4 && f.circles[0].r > .35 ? 1.2 : 0;
+  } else {
+    const wheels = f.circles.filter((c) => c.y > .5 && c.r > .07 && c.r < .6), nW = wheels.length, bigW = wheels.filter((c) => c.r > .26).length;
+    const topLine = f.hlines.some((l) => l.y < .25 && l.len > .4);
+    const barrel = f.hlines.some((l) => l.y < .6 && (l.x1 > .9 || l.x0 < .1) && l.len > .2);
+    const mid = Math.max(0, ...f.colExt.slice(6, 14)), endsArr = [...f.colExt.slice(0, 4), ...f.colExt.slice(16)].filter((v) => v > 0);
+    const ends = endsArr.length ? endsArr.reduce((x, y) => x + y, 0) / endsArr.length : 0;
+    const wings = mid > .7 && ends < .5 * mid;
+    const topW = Math.max(...f.rowW.slice(0, 5)), bottomW = (f.rowW[8] + f.rowW[9]) / 2;
+    let asym = 0; for (let r = 0; r < 5; r++) asym += Math.abs(f.rowW[r] - f.rowW[9 - r]) / 5;   // planes look the same above and below
+    const sail = f.hlines.some((l) => l.y > .35 && l.y < .7 && l.len > .6) && f.rowW[0] < .35;
+    S.car = (nW === 2 ? 1.4 : 0) + gauss(a, 2, .7) * .4 + .2 - bigW * .3;
+    S.truck = (nW >= 2 && nW <= 3 && a > 2.3 ? 1.1 : 0) + (nW === 3 ? .6 : 0);
+    S.bicycle = nW === 2 && bigW === 2 ? 1.5 + (f.density < .25 ? .5 : 0) : 0;
+    S.motorbike = nW === 2 && bigW >= 1 && f.density >= .25 ? 1.4 : 0;
+    S.tank = (nW >= 3 ? 1.1 : 0) + (barrel ? 1 : 0) + (thick > .5 && a > 1.3 ? .2 : 0);
+    S.train = nW >= 4 && a > 2.4 && !barrel ? 1.2 : 0;
+    S.skateboard = a > 3.2 && nW >= 2 && bigW === 0 ? 1.2 : 0;
+    S.helicopter = topLine ? 1.6 : 0;
+    S.plane = nW === 0 && a > 1.2 && wings && asym < .3 ? 1.5 + (f.hlines.some((l) => l.y > .35 && l.y < .65 && l.len > .7) ? .3 : 0) : 0;
+    S.boat = nW === 0 && a > 1.0 && (bottomW < .8 * topW || asym >= .3) ? 1.2 + (sail ? .6 : 0) : 0;
+    S.submarine = nW === 0 && a > 1.8 && f.circles.filter((c) => c.y > .25 && c.y < .75).length >= 2 ? 1.1 : 0;
+    S.rocketship = (a < .75 ? 1.5 : 0) + (a < .75 && f.rowW[0] < .5 ? .5 : 0);
+  }
+  let sum = 0;
+  for (const k in S) { S[k] = Math.max(.04, S[k]) ** 2; sum += S[k]; }
+  return Object.entries(S).map(([type, s]) => ({ type, p: s / sum })).sort((x, y) => y.p - x.p);
+}
+
+// ======================================================================= ✏️ the art studio
+// Everything you draw is a list of items:
+//   a line    { color, size, brush, seed, pts:[[x,y]…] }   ← the ✏️ shape brain reads these
+//   a fill    { kind:"fill", x, y, color }                ← 🪣 paint bucket, done in order
+//   a stamp   { kind:"stamp", emoji, x, y, size }
+const pad = $("pad"), pctx = pad.getContext("2d");
+const COLORS = ["#26221d", "#5b5b5b", "#a3a3a3", "#ffffff", "#e0483c", "#ff7aa8", "#f08a24", "#ffd23f",
+                "#2f9e5b", "#8fd14f", "#2f6fd6", "#6fd3ff", "#8e44c9", "#c39bff", "#8a5a2b", "#d9a066",
+                "#0f3d24", "#123a7a", "#7a1020", "#3b2a1a", "#00c2a8", "#ff4fd8", "#b8ff3a", "#ffb000"];
+const BRUSHES = [["pencil", "✏️", "Pencil"], ["marker", "🖊️", "Marker"], ["crayon", "🖍️", "Crayon"], ["spray", "💨", "Spray"],
+                 ["neon", "💡", "Neon"], ["rainbow", "🌈", "Rainbow"], ["chalk", "🩶", "Chalk"]];
+const SHAPES = [["free", "〰️", "Free"], ["line", "📏", "Line"], ["rect", "⬜", "Box"], ["ellipse", "⭕", "Circle"], ["tri", "🔺", "Triangle"]];
+const STAMPS = ["wheel", "🔥", "⚡", "⭐", "💀", "👀", "💎", "❤️", "🎯", "🐉", "🦈", "👑", "🚀", "💥", "🌀", "🔩"];
+let strokes = [], cur = null, undoStack = [], redoStack = [], hover = null;
+const tool = { color: COLORS[0], size: 6, brush: "pencil", shape: "free", mode: "draw", stamp: "wheel", mirror: "", smooth: true };
+const isLine = (it) => !it.kind && it.pts && it.pts.length;
+const rng = (seed) => { let s = (seed >>> 0) || 7; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
+
+// ---------------------------------------------------------------- drawing one item
+function linePath(c, P) {
+  c.beginPath(); c.moveTo(P[0][0], P[0][1]);
+  for (let i = 1; i < P.length - 1; i++) c.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
+  c.lineTo(P.at(-1)[0], P.at(-1)[1]);
+}
+function drawItem(c, it, k = 1, ox = 0, oy = 0, minW = 0, edge = null) {
+  if (it.kind === "fill") return;
+  if (it.kind === "shape") {   // a filled-in area (the 🪄 magic pencil paints these under its lines)
+    if (edge) return;
+    c.save(); c.fillStyle = it.color; c.beginPath();
+    it.pts.forEach(([x, y], i) => (i ? c.lineTo : c.moveTo).call(c, (x - ox) * k, (y - oy) * k));
+    c.closePath(); c.fill(); c.restore(); return;
+  }
+  if (it.kind === "stamp") {
+    const x = (it.x - ox) * k, y = (it.y - oy) * k, sz = it.size * k;
+    c.save(); c.font = `${sz}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+    if (edge) { c.shadowColor = edge; c.shadowBlur = minW; for (let i = 0; i < 3; i++) c.fillText(it.emoji, x, y); }
+    else c.fillText(it.emoji, x, y);
+    c.restore(); return;
+  }
+  const P = it.pts.map((p) => [(p[0] - ox) * k, (p[1] - oy) * k]), w = Math.max(minW, it.size * k), R = rng(it.seed);
+  c.save(); c.lineCap = "round"; c.lineJoin = "round";
+  if (edge) {   // the white "sticker" border behind a drawing
+    c.strokeStyle = c.fillStyle = edge; c.lineWidth = w * (it.brush === "spray" ? 2 : 1) + 9;
+    if (P.length === 1) { c.beginPath(); c.arc(P[0][0], P[0][1], c.lineWidth / 2, 0, TAU); c.fill(); } else { linePath(c, P); c.stroke(); }
+    c.restore(); return;
+  }
+  c.strokeStyle = c.fillStyle = it.color; c.lineWidth = w;
+  const dot = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+  if (P.length === 1 && it.brush !== "spray") { if (it.brush === "rainbow") c.fillStyle = `hsl(${it.seed % 360},90%,55%)`; dot(P[0][0], P[0][1], w / 2); c.restore(); return; }
+  switch (it.brush) {
+    case "marker":
+      c.globalAlpha = .93; c.lineWidth = w * 1.2; linePath(c, P); c.stroke(); break;
+    case "crayon":   // waxy: several rough passes
+      for (let pass = 0; pass < 4; pass++) {
+        c.globalAlpha = .38; c.lineWidth = w * (.55 + R() * .35);
+        linePath(c, P.map(([x, y]) => [x + (R() - .5) * w * .45, y + (R() - .5) * w * .45])); c.stroke();
+      }
+      break;
+    case "spray": {   // a cloud of dots along the line
+      const r = Math.max(1, w / 9), spread = w * 1.4;
+      for (let i = 0; i < P.length; i++) {
+        const n = Math.ceil(w * .9);
+        for (let j = 0; j < n; j++) { const a = R() * TAU, d = Math.sqrt(R()) * spread; dot(P[i][0] + Math.cos(a) * d, P[i][1] + Math.sin(a) * d, r); }
+      }
+      break;
+    }
+    case "neon":
+      c.shadowColor = it.color; c.shadowBlur = w * 1.6; linePath(c, P); c.stroke(); c.stroke();
+      c.shadowBlur = 0; c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = Math.max(1, w * .35); linePath(c, P); c.stroke(); break;
+    case "rainbow":
+      for (let i = 1; i < P.length; i++) {
+        c.strokeStyle = `hsl(${(it.seed + i * 7) % 360},90%,55%)`; c.beginPath(); c.moveTo(P[i - 1][0], P[i - 1][1]); c.lineTo(P[i][0], P[i][1]); c.stroke();
+      }
+      break;
+    case "chalk":
+      c.globalAlpha = .8; c.setLineDash([w * .9, w * .3]); c.lineDashOffset = R() * w; linePath(c, P); c.stroke();
+      c.globalAlpha = .5; c.lineWidth = w * .5; c.lineDashOffset = R() * w * 3; linePath(c, P.map(([x, y]) => [x + (R() - .5) * w * .5, y + (R() - .5) * w * .5])); c.stroke();
+      break;
+    default:   // pencil
+      c.globalAlpha = .96; linePath(c, P); c.stroke();
+  }
+  c.restore();
+}
+// Paint bucket: fills the area under (x,y). Returns pixels filled, or -1 if it leaked to the edge (then nothing is painted).
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function floodFill(c, x, y, color) {
+  const W = c.canvas.width, H = c.canvas.height; x = Math.floor(x); y = Math.floor(y);
+  if (x < 0 || y < 0 || x >= W || y >= H) return 0;
+  const img = c.getImageData(0, 0, W, H), d = img.data, s = (y * W + x) * 4, T = [d[s], d[s + 1], d[s + 2], d[s + 3]];
+  const [r, g, b] = hexRgb(color);
+  const same = T[3] < 40 ? (j) => d[j + 3] < 120 : (j) => Math.abs(d[j] - T[0]) + Math.abs(d[j + 1] - T[1]) + Math.abs(d[j + 2] - T[2]) + Math.abs(d[j + 3] - T[3]) < 100;
+  if (T[3] > 200 && Math.abs(T[0] - r) + Math.abs(T[1] - g) + Math.abs(T[2] - b) < 12) return 0;
+  const seen = new Uint8Array(W * H), stack = [x, y];
+  let n = 0, leak = false;
+  while (stack.length) {
+    const py = stack.pop(); let px = stack.pop(), i = py * W + px;
+    while (px > 0 && !seen[i - 1] && same((i - 1) * 4)) { px--; i--; }
+    let up = false, dn = false;
+    while (px < W && !seen[i] && same(i * 4)) {
+      seen[i] = 1; n++;
+      if (px === 0 || px === W - 1 || py === 0 || py === H - 1) leak = true;
+      if (py > 0) { const u = i - W; if (!seen[u] && same(u * 4)) { if (!up) { stack.push(px, py - 1); up = true; } } else up = false; }
+      if (py < H - 1) { const v = i + W; if (!seen[v] && same(v * 4)) { if (!dn) { stack.push(px, py + 1); dn = true; } } else dn = false; }
+      px++; i++;
+    }
+  }
+  if (leak) return -1;
+  for (let i = 0; i < seen.length; i++) if (seen[i]) { const j = i * 4; d[j] = r; d[j + 1] = g; d[j + 2] = b; d[j + 3] = 255; }
+  c.putImageData(img, 0, 0);
+  return n;
+}
+// A whole drawing, in order. sticker = white border behind the lines (for the battle).
+function drawAll(c, items, k = 1, ox = 0, oy = 0, minW = 0, sticker = false) {
+  if (!sticker) {
+    for (const it of items) it.kind === "fill" ? floodFill(c, (it.x - ox) * k, (it.y - oy) * k, it.color) : drawItem(c, it, k, ox, oy, minW);
+    return;
+  }
+  // the art goes on its own sheet (so the paint bucket only sees your lines), then onto the white border
+  const art = document.createElement("canvas"); art.width = c.canvas.width; art.height = c.canvas.height;
+  drawAll(art.getContext("2d", { willReadFrequently: true }), items, k, ox, oy, minW, false);
+  for (const it of items) if (!it.kind || it.kind === "stamp") drawItem(c, it, k, ox, oy, minW, "#fff");
+  c.drawImage(art, 0, 0);
+}
+
+// ---------------------------------------------------------------- the pad (finished art is cached in a layer)
+const layer = document.createElement("canvas"); layer.width = pad.width; layer.height = pad.height;
+const lctx = layer.getContext("2d", { willReadFrequently: true });
+function rebuildLayer() { lctx.clearRect(0, 0, layer.width, layer.height); drawAll(lctx, strokes); }
+function redrawPad() {
+  pctx.clearRect(0, 0, pad.width, pad.height);
+  pctx.fillStyle = "#f1ece0"; pctx.font = "80px sans-serif"; pctx.textAlign = "right"; pctx.textBaseline = "alphabetic"; pctx.fillText("→", pad.width - 16, pad.height - 18);
+  if (tool.mirror) {
+    pctx.save(); pctx.strokeStyle = "#7fb3e6"; pctx.setLineDash([8, 8]); pctx.lineWidth = 2; pctx.beginPath();
+    if (tool.mirror === "v") { pctx.moveTo(pad.width / 2, 0); pctx.lineTo(pad.width / 2, pad.height); } else { pctx.moveTo(0, pad.height / 2); pctx.lineTo(pad.width, pad.height / 2); }
+    pctx.stroke(); pctx.restore();
+  }
+  pctx.drawImage(layer, 0, 0);
+  if (cur && cur.items) for (const it of cur.items) if (it.kind || it.pts.length) drawItem(pctx, it);
+  if (hover && (tool.mode === "erase" || tool.mode === "stamp")) {
+    pctx.save();
+    if (tool.mode === "erase") { pctx.strokeStyle = "#e0483c"; pctx.lineWidth = 2; pctx.setLineDash([4, 4]); pctx.beginPath(); pctx.arc(hover[0], hover[1], eraseR(), 0, TAU); pctx.stroke(); }
+    else { pctx.globalAlpha = .45; for (const it of stampItems(hover)) drawItem(pctx, it); }
+    pctx.restore();
+  }
+  $("padHint").style.display = strokes.length || cur ? "none" : "grid";
+}
+function padPos(e) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; }
+const mirrorPt = ([x, y]) => (tool.mirror === "v" ? [pad.width - x, y] : [x, pad.height - y]);
+const mirrorItem = (it) => (it.kind ? { ...it, x: mirrorPt([it.x, it.y])[0], y: mirrorPt([it.x, it.y])[1] } : { ...it, seed: it.seed + 1, pts: it.pts.map(mirrorPt) });
+const newLine = (pts) => ({ color: tool.color, size: tool.size, brush: tool.brush, seed: (Math.random() * 1e9) | 0, pts });
+function resample(poly, step = 4) {   // points every few pixels, so the eraser can cut anywhere
+  const out = [poly[0]];
+  for (let i = 1; i < poly.length; i++) {
+    const [x0, y0] = poly[i - 1], [x1, y1] = poly[i], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let j = 1; j <= n; j++) out.push([x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n]);
+  }
+  return out;
+}
+function shapePts(a, b, shape, square) {
+  let [x0, y0] = a, [x1, y1] = b;
+  if (square && shape !== "line") { const s = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); x1 = x0 + Math.sign(x1 - x0 || 1) * s; y1 = y0 + Math.sign(y1 - y0 || 1) * s; }
+  if (shape === "line") return resample([[x0, y0], [x1, y1]]);
+  if (shape === "rect") return resample([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]);
+  if (shape === "tri") return resample([[(x0 + x1) / 2, y0], [x1, y1], [x0, y1], [(x0 + x1) / 2, y0]]);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2, n = Math.max(24, Math.ceil((rx + ry) * Math.PI / 4));
+  return Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(i / n * TAU) * rx, cy + Math.sin(i / n * TAU) * ry]);
+}
+function stampItems([x, y]) {
+  const size = Math.max(28, tool.size * 6);
+  if (tool.stamp === "wheel") {   // a real round wheel made of lines (the shape brain counts it as a wheel!)
+    const r = size / 2, base = { color: tool.color, size: Math.max(3, tool.size), brush: tool.brush, seed: (Math.random() * 1e9) | 0 };
+    const ring = Array.from({ length: 33 }, (_, i) => [x + Math.cos(i / 32 * TAU) * r, y + Math.sin(i / 32 * TAU) * r]);
+    const items = [{ ...base, pts: ring }, { ...base, size: base.size * 1.6, pts: [[x, y]] }];
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; items.push({ ...base, size: Math.max(2, base.size * .6), pts: resample([[x, y], [x + Math.cos(a) * r, y + Math.sin(a) * r]]) }); }
+    return items;
+  }
+  return [{ kind: "stamp", emoji: tool.stamp, x, y, size }];
+}
+const eraseR = () => tool.size * 1.6 + 7;
+function eraseAt(p) {   // a real eraser: cuts lines where it rubs, removes stamps and fills it touches
+  const R = eraseR(), out = [];
+  let changed = false;
+  for (const it of strokes) {
+    if (it.kind) { if (Math.hypot(it.x - p[0], it.y - p[1]) < R + (it.kind === "stamp" ? it.size * .4 : 0)) { changed = true; continue; } out.push(it); continue; }
+    const pieces = []; let seg = [], hit = false;
+    for (const q of it.pts) {
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < R + it.size / 2) { hit = true; if (seg.length) pieces.push(seg); seg = []; } else seg.push(q);
+    }
+    if (seg.length) pieces.push(seg);
+    if (!hit) { out.push(it); continue; }
+    changed = true;
+    pieces.forEach((pc, i) => { if (pc.length > 1) out.push({ ...it, seed: it.seed + i, pts: pc }); });
+  }
+  if (changed) { strokes = out; rebuildLayer(); redrawPad(); cur.changed = true; }
+}
+function commit(items) {
+  if (!items.length) return;
+  undoStack.push(strokes); if (undoStack.length > 80) undoStack.shift(); redoStack = [];
+  strokes = [...strokes, ...items]; rebuildLayer(); redrawPad(); $("drawWarn").textContent = "";
+}
+function setItems(list, keepHistory = true) {
+  if (keepHistory) { undoStack.push(strokes); redoStack = []; }
+  strokes = list; rebuildLayer(); redrawPad();
+}
+function undo() { if (!undoStack.length) return; redoStack.push(strokes); strokes = undoStack.pop(); rebuildLayer(); redrawPad(); }
+function redo() { if (!redoStack.length) return; undoStack.push(strokes); strokes = redoStack.pop(); rebuildLayer(); redrawPad(); }
+function doFill(p) {
+  const probe = document.createElement("canvas"); probe.width = layer.width; probe.height = layer.height;
+  const g = probe.getContext("2d", { willReadFrequently: true }); g.drawImage(layer, 0, 0);
+  const n = floodFill(g, p[0], p[1], tool.color);
+  if (n < 0) { $("drawWarn").textContent = "🪣 That paint would spill out! Tap INSIDE a closed shape (close any gaps first)."; return; }
+  if (n === 0) return;
+  const items = [{ kind: "fill", x: p[0], y: p[1], color: tool.color }];
+  if (tool.mirror) items.push(mirrorItem(items[0]));
+  commit(items);
+}
+
+pad.addEventListener("pointerdown", (e) => {
+  pad.setPointerCapture(e.pointerId);
+  const p = padPos(e);
+  if (tool.mode === "erase") { cur = { erase: true, before: strokes, changed: false }; eraseAt(p); return; }
+  if (tool.mode === "fill") return doFill(p);
+  if (tool.mode === "stamp") { const items = stampItems(p); commit(tool.mirror ? [...items, ...items.map(mirrorItem)] : items); return; }
+  if (tool.shape === "free") { const it = newLine([p]); cur = { items: tool.mirror ? [it, mirrorItem(it)] : [it] }; }
+  else cur = { start: p, items: [], seed: (Math.random() * 1e9) | 0 };
+  redrawPad();
+});
+pad.addEventListener("pointermove", (e) => {
+  const p = padPos(e); hover = p;
+  if (!cur) { if (tool.mode === "erase" || tool.mode === "stamp") redrawPad(); return; }
+  if (cur.erase) return eraseAt(p);
+  if (cur.start) {
+    const it = { ...newLine(shapePts(cur.start, p, tool.shape, e.shiftKey)), seed: cur.seed };
+    cur.items = tool.mirror ? [it, mirrorItem(it)] : [it];
+  } else {
+    const line = cur.items[0], l = line.pts.at(-1);
+    const q = tool.smooth ? [l[0] + (p[0] - l[0]) * .45, l[1] + (p[1] - l[1]) * .45] : p;   // 〰️ steadies a shaky hand
+    if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 2) return;
+    line.pts.push(q);
+    if (cur.items[1]) cur.items[1].pts.push(mirrorPt(q));
+  }
+  redrawPad();
+});
+function endStroke() {
+  if (!cur) return;
+  if (cur.erase) { if (cur.changed) { undoStack.push(cur.before); redoStack = []; } }
+  else commit(cur.items.filter((it) => it.kind || it.pts.length));
+  cur = null; redrawPad();
+}
+["pointerup", "pointercancel"].forEach((ev) => pad.addEventListener(ev, endStroke));
+pad.addEventListener("pointerleave", () => { hover = null; if (!cur) redrawPad(); });
+
+// ---------------------------------------------------------------- toolbar
+function renderTools() {
+  $("brushBar").innerHTML =
+    BRUSHES.map(([id, ico, name]) => `<button class="tbtn${tool.brush === id ? " on" : ""}" data-brush="${id}" title="${name}">${ico}<small>${name}</small></button>`).join("") +
+    `<span class="sep"></span>` +
+    SHAPES.map(([id, ico, name]) => `<button class="tbtn${tool.shape === id ? " on" : ""}" data-shape="${id}" title="${name}">${ico}<small>${name}</small></button>`).join("");
+  $("stampBar").innerHTML = STAMPS.map((s) => `<button class="tbtn stamp${tool.stamp === s ? " on" : ""}" data-stamp="${s}">${s === "wheel" ? "🛞" : s}</button>`).join("");
+  $("stampBar").hidden = tool.mode !== "stamp";
+  $("colors").innerHTML = COLORS.map((c) => `<div class="sw${tool.color === c ? " on" : ""}" data-c="${c}" style="background:${c}"></div>`).join("");
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === tool.mode));
+  $("mirV").classList.toggle("on", tool.mirror === "v"); $("mirH").classList.toggle("on", tool.mirror === "h");
+  $("smoothBtn").classList.toggle("on", tool.smooth);
+  $("sizeIn").value = tool.size; $("sizeTxt").textContent = tool.size;
+  $("colorIn").value = tool.color;
+  pad.style.cursor = tool.mode === "fill" ? "cell" : tool.mode === "erase" ? "none" : "crosshair";
+}
+$("brushBar").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.brush) tool.brush = b.dataset.brush;
+  if (b.dataset.shape) tool.shape = b.dataset.shape;
+  tool.mode = "draw"; renderTools();
+};
+$("stampBar").onclick = (e) => { const b = e.target.closest("[data-stamp]"); if (b) { tool.stamp = b.dataset.stamp; renderTools(); } };
+$("colors").onclick = (e) => { const c = e.target.dataset.c; if (!c) return; tool.color = c; if (tool.mode === "erase") tool.mode = "draw"; renderTools(); };
+$("colorIn").oninput = (e) => { tool.color = e.target.value; if (tool.mode === "erase") tool.mode = "draw"; renderTools(); };
+$("sizeIn").oninput = (e) => { tool.size = +e.target.value; $("sizeTxt").textContent = tool.size; redrawPad(); };
+document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { tool.mode = b.dataset.mode; renderTools(); redrawPad(); }));
+$("mirV").onclick = () => { tool.mirror = tool.mirror === "v" ? "" : "v"; renderTools(); redrawPad(); };
+$("mirH").onclick = () => { tool.mirror = tool.mirror === "h" ? "" : "h"; renderTools(); redrawPad(); };
+$("smoothBtn").onclick = () => { tool.smooth = !tool.smooth; renderTools(); };
+$("undo").onclick = undo;
+$("redo").onclick = redo;
+let clearArm = 0;
+$("clear").onclick = () => {
+  if (!strokes.length) return;
+  if (Date.now() - clearArm > 2500) { clearArm = Date.now(); $("clear").innerHTML = "❗ Sure?"; setTimeout(() => ($("clear").innerHTML = "🗑️ Clear"), 2500); return; }
+  clearArm = 0; $("clear").innerHTML = "🗑️ Clear"; setItems([]);
+};
+addEventListener("keydown", (e) => {
+  if (!$("sDraw").classList.contains("on") || e.target.tagName === "INPUT") return;
+  if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  if ((e.metaKey || e.ctrlKey) && e.code === "KeyY") { e.preventDefault(); redo(); }
+});
+
+// ---------------------------------------------------------------- 📂 my drawings (saved on this computer)
+const GAL_KEY = "sketch-strike-gallery";
+const loadGallery = () => { try { return JSON.parse(localStorage.getItem(GAL_KEY)) || []; } catch { return []; } };
+const roundItems = (items) => items.map((it) => (it.pts ? { ...it, pts: it.pts.map(([x, y]) => [Math.round(x), Math.round(y)]) } : { ...it, x: Math.round(it.x), y: Math.round(it.y) }));
+function saveToGallery(kind, items, type, name) {
+  let g = loadGallery();
+  const key = JSON.stringify(roundItems(items));
+  g = g.filter((d) => JSON.stringify(d.items) !== key);
+  g.unshift({ kind, type, name, at: Date.now(), items: roundItems(items) });
+  for (let n = Math.min(g.length, 40); n > 0; n--) {   // keep as many as fit
+    try { localStorage.setItem(GAL_KEY, JSON.stringify(g.slice(0, n))); return; } catch {}
+  }
+}
+function renderGallery() {
+  const g = loadGallery(), kind = state.stage;
+  const list = [...g.filter((d) => d.kind === kind), ...g.filter((d) => d.kind !== kind)];
+  $("galList").innerHTML = list.length ? "" : `<p class="sub">Nothing saved yet. Every drawing you <b>Make real</b> lands here.</p>`;
+  for (const d of list) {
+    const T = typeInfo(d.kind, d.type, 1) || {}, el = document.createElement("div");
+    el.className = "gitem";
+    const spr = makeSprite(d.items, 70);
+    el.append(spr.img);
+    el.insertAdjacentHTML("beforeend", `<div>${T.emoji || "❓"} ${esc(d.name || T.name || d.type)}</div><button class="gdel" title="delete">✕</button>`);
+    el.onclick = (e) => {
+      if (e.target.classList.contains("gdel")) {
+        localStorage.setItem(GAL_KEY, JSON.stringify(loadGallery().filter((x) => x.at !== d.at))); renderGallery(); return;
+      }
+      setItems(d.items.map((it) => ({ ...it }))); $("nameIn").value = d.name || ""; $("gallery").hidden = true;
+    };
+    $("galList").append(el);
+  }
+}
+$("galleryBtn").onclick = () => { $("gallery").hidden = !$("gallery").hidden; if (!$("gallery").hidden) renderGallery(); };
+$("galClose").onclick = () => ($("gallery").hidden = true);
+renderTools();
+
+// ======================================================================= drawing → pictures
+function bbox(list) {
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  const grow = (x, y, r) => { minX = Math.min(minX, x - r); maxX = Math.max(maxX, x + r); minY = Math.min(minY, y - r); maxY = Math.max(maxY, y + r); };
+  for (const it of list) {
+    if (it.kind === "stamp") grow(it.x, it.y, it.size * .55);
+    else if (!it.kind) for (const [x, y] of it.pts) grow(x, y, it.size / 2 * (it.brush === "spray" ? 2.6 : 1));
+    else if (it.kind === "shape") for (const [x, y] of it.pts) grow(x, y, 0);
+  }
+  if (minX > maxX) { minX = minY = 0; maxX = maxY = 10; }
+  return { minX, minY, maxX, maxY, w: Math.max(4, maxX - minX), h: Math.max(4, maxY - minY) };
+}
+const mainColor = (list) => {
+  const n = {}; for (const it of list) if (isLine(it)) n[it.color] = (n[it.color] || 0) + it.pts.length;
+  return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || "#26221d";
+};
+// A sprite for the battle: the drawing itself, `maxDim` world pixels on its long side (made at 2× for sharpness).
+// frames > 1: each frame wobbles its lines a tiny bit, so it "boils" like a hand-drawn flipbook.
+function makeSprite(list, maxDim, frames = 1) {
+  const b = bbox(list), k = (maxDim * 2) / Math.max(b.w, b.h), P = 14, minW = Math.max(3, maxDim / 14);
+  const imgs = [];
+  for (let f = 0; f < frames; f++) {
+    const R = rng(f * 977 + 13), j = f ? 1.3 / k * 2 : 0;
+    const items = j ? list.map((it) => (isLine(it) ? { ...it, pts: it.pts.map(([x, y]) => [x + (R() - .5) * j, y + (R() - .5) * j]) } : it)) : list;
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(b.w * k) + P * 2; c.height = Math.ceil(b.h * k) + P * 2;
+    drawAll(c.getContext("2d", { willReadFrequently: true }), items, k, b.minX - P / k, b.minY - P / k, minW, true);
+    imgs.push(c);
+  }
+  // muzzle = the ink at the very right end (where bullets come out)
+  const right = list.filter(isLine).flatMap((s) => s.pts).filter(([x]) => x >= b.maxX - b.w * .1 - 6);
+  const my = right.length ? right.reduce((t, p) => t + p[1], 0) / right.length : b.minY + b.h / 2;
+  return { imgs, img: imgs[0], w: imgs[0].width / 2, h: imgs[0].height / 2, color: mainColor(list),
+           muzzle: { x: (b.maxX - (b.minX + b.w / 2)) * k / 2, y: (my - (b.minY + b.h / 2)) * k / 2 } };
+}
+// A clean picture for the 🧠 AI eyes: drawing on white, cropped, with a margin.
+function pngFor(list) {
+  const b = bbox(list), M = 32, k = (448 - M * 2) / Math.max(b.w, b.h);
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(b.w * k) + M * 2; c.height = Math.ceil(b.h * k) + M * 2;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  drawAll(g, list, k, b.minX - M / k, b.minY - M / k);
+  return c.toDataURL("image/png");
+}
+
+// ======================================================================= screens + flow
+const state = { stage: "gun", mid: false, gun: null, veh: null };
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+  $("hud").classList.toggle("on", !id);
+}
+function openDraw(stage, mid = false) {
+  state.stage = stage; state.mid = mid;
+  strokes = []; undoStack = []; redoStack = []; cur = null; tool.mode = "draw"; $("gallery").hidden = true;
+  rebuildLayer(); renderTools();
+  $("nameIn").value = ""; $("drawWarn").textContent = ""; autoRef = null; autoRun++; refreshOwner();
+  $("drawStep").textContent = mid ? "✏️ Ink power: new gun!" : stage === "gun" ? "Step 1 of 2" : "Step 2 of 2";
+  $("drawTitle").textContent = stage === "gun" ? "Draw any GUN 🔫" : "Draw any VEHICLE 🚗";
+  $("drawSub").textContent = stage === "gun"
+    ? "Point it to the right →. Pistol, shotgun, sniper, rocket launcher, laser, bow… anything!"
+    : "Facing right →. Car, tank, plane, helicopter, boat, bike, train, rocket… anything!";
+  show("sDraw"); redrawPad();
+}
+$("startBtn").onclick = () => openDraw("gun");
+$("makeBtn").onclick = () => {
+  const ink = strokes.filter(isLine).reduce((n, s) => n + s.pts.length, 0);
+  if (ink < 8 && !(autoRef && strokes === autoRef)) { $("drawWarn").textContent = strokes.length ? "✏️ Add some pencil lines too, so the game can see the shape!" : "✏️ Draw something first! (a bit bigger)"; return; }
+  recognise(state.stage, strokes.map((s) => (s.pts ? { ...s, pts: s.pts.slice() } : { ...s })), $("nameIn").value.trim());
+  if (autoRef && strokes === autoRef && pick) { pick.chosen = pick.type = autoType; pick.auto = true; renderResult(); }
+};
+$("redrawBtn").onclick = () => openDraw(state.stage, state.mid);
+
+// ======================================================================= recognise (all brains together)
+let pick = null;   // { kind, type, strokes, name, seen, ... } being shown on the result screen
+async function recognise(kind, list, name) {
+  const f = analyze(list.filter(isLine)), shape = shapeGuess(kind, f), named = name ? matchWords(kind, name) : null;
+  const P = pick = { kind, strokes: list, name, shape, named, seen: null, ai: null, aiState: "looking", seed: Math.random() * 1000 };
+  P.type = decide(P);
+  show("sResult"); renderResult();
+  try {
+    const r = await fetch("/api/sketch", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: pngFor(list), kind }), signal: AbortSignal.timeout(45000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.seen) throw new Error(j.error || "no answer");
+    P.seen = j.seen; P.engine = j.engine; P.ai = matchWords(kind, j.seen); P.aiState = "done";
+  } catch (e) {
+    P.aiState = location.protocol === "file:" || /github\.io$/.test(location.hostname) ? "off" : "asleep";
+    P.aiErr = e.message;
+  }
+  if (!P.chosen) P.type = decide(P);
+  if (pick === P && $("sResult").classList.contains("on")) renderResult();   // (only if you're still looking at this drawing)
+}
+// Who wins: what the AI saw (if it named a type) → the name you typed → the shape brain.
+function decide(P) {
+  if (P.chosen) return P.chosen;
+  if (P.ai && P.ai.type) return P.ai.type;
+  if (P.named && P.named.type) return P.named.type;
+  return P.shape[0].type;
+}
+function why() {
+  if (pick.auto) return "🪄 drawn by the magic pencil";
+  if (pick.chosen) return "👆 you picked it";
+  if (pick.ai && pick.ai.type) return `🧠 AI eyes saw “${pick.ai.word}”`;
+  if (pick.named && pick.named.type) return `🏷️ your name says “${pick.named.word}”`;
+  return "✏️ shape brain's best guess";
+}
+
+function statBars(kind, T) {
+  const bar = (label, v, c) => `<div class="stat"><span>${label}</span><div class="bar" style="--c:${c}"><i style="width:${Math.round(clamp(v, .05, 1) * 100)}%"></i></div></div>`;
+  if (kind === "gun") {
+    const dps = T.kind === "laser" ? T.dps : T.dmg * T.rate * (T.count || 1);
+    return bar("💥 Damage", (T.dps ? 40 : T.dmg * (T.count || 1)) / 80, "#e0483c") + bar("⚡ Speed", (T.kind === "laser" ? 30 : T.rate) / 26, "#e8a91c")
+         + bar("🔥 Power", dps / 160, "#8e44c9") + bar("📏 Range", T.range / 1400, "#2f6fd6");
+  }
+  return bar("💨 Speed", T.speed / 430, "#e8a91c") + bar("❤️ Health", T.hp / 340, "#e0483c") + bar("💥 Ram", T.ram / 60, "#8e44c9")
+       + (T.fly ? `<div class="stat"><span>🪽 Flies</span><span>over rocks and water</span></div>` : "");
+}
+
+function renderResult() {
+  const P = pick, kind = P.kind, T = typeInfo(kind, P.type, P.seed), all = typesOf(kind);
+  $("resTitle").textContent = kind === "gun" ? "🧠 What gun did you draw?" : "🧠 What vehicle did you draw?";
+  const spr = makeSprite(P.strokes, 140);
+  $("verdict").innerHTML = `<div class="em">${T.emoji}</div><div class="ty">It's a ${esc(T.name)}!</div>
+    <div class="nm">${P.name ? `“${esc(P.name)}” · ` : ""}${why()}</div><div class="pic" id="picSlot"></div>
+    ${statBars(kind, T)}<p class="sub" style="margin:10px 0 0">${esc(T.info)}</p>`;
+  $("picSlot").appendChild(spr.img);
+  spr.img.style.width = spr.w + "px";
+
+  const aiBox = P.aiState === "looking" ? `<div class="said"><span class="spin">🧠</span> looking at your drawing…</div>`
+    : P.aiState === "done" ? `<div class="said">saw: “${esc(P.seen.slice(0, 180))}${P.seen.length > 180 ? "…" : ""}”</div>
+        <div>${P.ai && P.ai.type ? `→ <span class="final">${all[P.ai.type].emoji} ${all[P.ai.type].name}</span>` : P.ai && P.ai.generic ? `→ “${esc(P.ai.word)}”, but not which kind, so the shape brain decides` : "→ no " + kind + " word in that, so the shape brain decides"}</div>`
+    : P.aiState === "off" ? `<div class="said">asleep here: play from the arcade on this computer to wake the AI eyes.</div>`
+    : `<div class="said">asleep (Nullp or its vision model isn't running), so the shape brain decides.</div>`;
+  const votes = P.shape.slice(0, 4).map((v) => `<div class="vote"><span>${all[v.type].emoji} ${all[v.type].name}</span><div class="bar"><i style="width:${Math.round(v.p * 100)}%"></i></div><span>${Math.round(v.p * 100)}%</span></div>`).join("");
+  const chips = Object.entries(all).map(([k, t]) => `<button class="chip${k === P.type ? " on" : ""}" data-t="${k}">${t.emoji} ${t.name}</button>`).join("")
+    + `<button class="chip${P.type === "mystery" ? " on" : ""}" data-t="mystery">❓ Mystery</button>`;
+  $("brains").innerHTML = `
+    <div class="brain"><b>🧠 AI eyes</b> <span class="sub">(a vision model looks at the picture)</span>${aiBox}</div>
+    <div class="brain"><b>✏️ Shape brain</b> <span class="sub">(reads your pencil lines)</span>${votes}</div>
+    ${P.name ? `<div class="brain"><b>🏷️ Your name</b><div class="said">“${esc(P.name)}” ${P.named && P.named.type ? `→ ${all[P.named.type].emoji} ${all[P.named.type].name}` : "→ no type word in it"}</div></div>` : ""}
+    <div class="brain"><b>👆 Not right? Tap what it really is:</b><div class="chips" id="chips">${chips}</div></div>`;
+  $("chips").onclick = (e) => { const t = e.target.closest(".chip"); if (!t) return; P.chosen = t.dataset.t; P.type = t.dataset.t; renderResult(); };
+  $("nextBtn").textContent = state.mid ? "🔫 Back to battle!" : kind === "gun" ? "Next: draw a vehicle →" : "💥 BATTLE!";
+}
+
+$("nextBtn").onclick = () => {
+  const P = pick, saved = { type: P.type, strokes: P.strokes, name: P.name, seed: P.seed };
+  saveToGallery(P.kind, P.strokes, P.type, P.name);
+  if (P.kind === "gun") state.gun = saved; else state.veh = saved;
+  if (state.mid) { equipGun(); show(null); game.paused = false; game.ink = 0; last = performance.now(); return; }
+  if (P.kind === "gun") return openDraw("vehicle");
+  try { localStorage.setItem("sketch-strike-last", JSON.stringify({ gun: state.gun, veh: state.veh })); } catch {}
+  startBattle();
+};
+$("lastBtn").onclick = () => { try { const L = JSON.parse(localStorage.getItem("sketch-strike-last")); state.gun = L.gun; state.veh = L.veh; startBattle(); } catch {} };
+$("againBtn").onclick = () => startBattle();
+$("newBtn").onclick = () => openDraw("gun");
+
+// ======================================================================= 🎁 codes + ⚔️ modes
+const CODES_KEY = "sketch-strike-codes", CODE_ON_KEY = "sketch-strike-code-on", MODE_KEY = "sketch-strike-mode";
+const loadCodes = () => { try { return JSON.parse(localStorage.getItem(CODES_KEY)) || {}; } catch { return {}; } };
+const saveCodes = (c) => { try { localStorage.setItem(CODES_KEY, JSON.stringify(c)); } catch {} };
+const cleanWord = (w) => String(w || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+let codeOn = ""; try { codeOn = localStorage.getItem(CODE_ON_KEY) || ""; } catch {}
+let mode = "waves"; try { mode = localStorage.getItem(MODE_KEY) || "waves"; } catch {}
+if (mode === "chapter") mode = "waves";
+const activeReward = () => (codeOn && loadCodes()[codeOn]) || null;
+function rewardText(r) {
+  const parts = [];
+  if (r.ink) parts.push(`✏️ ${r.ink} ink`);
+  if (r.minions) parts.push(`🟦 ${r.minions} minion${r.minions === 1 ? "" : "s"}`);
+  if (r.people) parts.push(`🧍 ${r.people} ${r.people === 1 ? "person" : "people"}`);
+  return parts.join(" · ") || "nothing (yet!)";
+}
+function setCodeOn(w) { codeOn = w; try { w ? localStorage.setItem(CODE_ON_KEY, w) : localStorage.removeItem(CODE_ON_KEY); } catch {} renderCodeBits(); }
+function renderCodeBits() {
+  const r = activeReward();
+  $("codeOn").innerHTML = r ? `🎁 Code <b>${esc(codeOn)}</b> is ON: ${rewardText(r)} <button class="chip" id="codeOff">turn off</button>` : "";
+  if (r) $("codeOff").onclick = () => setCodeOn("");
+  const codes = loadCodes(), words = Object.keys(codes).sort();
+  $("codeList").innerHTML = words.length ? words.map((w) => `<div class="crow"><span class="word">${w === codeOn ? "✅ " : ""}${esc(w)}</span><span class="what">${rewardText(codes[w])}</span>
+      <button class="btn" data-use="${esc(w)}">${w === codeOn ? "On" : "Use"}</button><button class="btn" data-edit="${esc(w)}">✏️</button><button class="btn" data-del="${esc(w)}">🗑️</button></div>`).join("")
+    : `<p class="sub" style="margin:0">No codes yet. Make one above!</p>`;
+  document.querySelectorAll(".modebox").forEach((box) => {
+    box.innerHTML = `<div class="chips">${[["waves", "👾 Monster Waves", "you vs scribble monsters"], ["team", "⚔️ Team Battle", "🔵 your team vs 🔴 the red team"], ["chapter", "📖 Chapters", mode === "chapter" ? `chapter ${chapPick + 1}: ${CHAPTERS[chapPick].title}` : "play the story"]]
+      .map(([m, name, sub]) => `<button class="chip${mode === m ? " on" : ""}" data-mode-pick="${m}">${name}<small>${sub}</small></button>`).join("")}</div>`;
+  });
+}
+document.addEventListener("click", (e) => {
+  const m = e.target.closest("[data-mode-pick]");
+  if (m && m.dataset.modePick === "chapter") { show("sChapters"); renderChapters(); return; }
+  if (m) { mode = m.dataset.modePick; try { localStorage.setItem(MODE_KEY, mode); } catch {} renderCodeBits(); }
+});
+$("codesBtn").onclick = () => { show("sCodes"); renderCodeBits(); $("codeMsg").textContent = ""; $("mkMsg").textContent = ""; };
+$("codesBack").onclick = () => show("sTitle");
+function useCode() {
+  const w = cleanWord($("codeIn").value), r = loadCodes()[w], msg = $("codeMsg");
+  if (!w) { msg.className = "msg bad"; msg.textContent = "Type a code first."; return; }
+  if (hashIs(w, OWNER_HASH)) { flag("sketch-strike-owner", true); refreshOwner(); $("codeIn").value = ""; msg.className = "msg good"; msg.textContent = "👑 OWNER PANEL unlocked! Find the 👑 button on the title screen and in pause (or press O in a battle)."; return; }
+  if (hashIs(w, SECRET_CODE_HASH)) { flag("sketch-strike-autodraw", true); refreshOwner(); $("codeIn").value = ""; msg.className = "msg good"; msg.textContent = "🤫🪄 SECRET CODE! The magic pencil is yours: type a name like “tank” or “laser” when you draw and press 🪄 Auto-draw."; return; }
+  if (!r) { msg.className = "msg bad"; msg.textContent = `❌ There's no code called ${w}.${isOwner() ? " Make it in the 👑 Owner panel!" : ""}`; $("mkWord").value = w; return; }
+  setCodeOn(w); $("codeIn").value = "";
+  msg.className = "msg good"; msg.textContent = `✅ ${w} is ON! Every battle you start with ${rewardText(r)}.`;
+}
+$("codeUse").onclick = useCode;
+$("codeIn").addEventListener("keydown", (e) => { if (e.key === "Enter") useCode(); });
+for (const [id, txt] of [["mkInk", "mkInkTxt"], ["mkMin", "mkMinTxt"], ["mkPpl", "mkPplTxt"]]) $(id).oninput = () => ($(txt).textContent = $(id).value);
+$("mkSave").onclick = () => {
+  const w = cleanWord($("mkWord").value), msg = $("mkMsg");
+  if (!isOwner()) { msg.className = "msg bad"; msg.textContent = "👑 Only the owner can make codes."; return; }
+  if (w.length < 2) { msg.className = "msg bad"; msg.textContent = "The code word needs at least 2 letters or numbers."; return; }
+  const codes = loadCodes(), had = !!codes[w];
+  codes[w] = { ink: +$("mkInk").value, minions: +$("mkMin").value, people: +$("mkPpl").value };
+  saveCodes(codes); setCodeOn(w);
+  msg.className = "msg good"; msg.textContent = `${had ? "✏️ Changed" : "🎉 Made"} ${w}: ${rewardText(codes[w])}. It's ON now. Type ${w} any time to use it.`;
+  $("mkWord").value = "";
+};
+$("codeList").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b || !isOwner()) return;
+  const codes = loadCodes();
+  if (b.dataset.use) setCodeOn(b.dataset.use === codeOn ? "" : b.dataset.use);
+  if (b.dataset.edit) { const r = codes[b.dataset.edit]; $("mkWord").value = b.dataset.edit; for (const [id, k] of [["mkInk", "ink"], ["mkMin", "minions"], ["mkPpl", "people"]]) { $(id).value = r[k]; $(id).oninput(); } $("mkWord").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (b.dataset.del) { delete codes[b.dataset.del]; saveCodes(codes); if (codeOn === b.dataset.del) setCodeOn(""); }
+  renderCodeBits();
+};
+renderCodeBits();
+
+// ======================================================================= 🪄 the magic pencil (auto-draw)
+// Unlocked by a secret code (only its scrambled hash is written here) or by being the owner.
+const SECRET_CODE_HASH = "20g5te9u7g7", OWNER_HASH = "1nzwpznwvfj";
+function codeHash(str, seed = 67) {   // cyrb53, the same one-way scramble the other arcade games use
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const hashIs = (raw, h) => { const t = String(raw || "").trim().replace(/\s+/g, ""); return [t, t.toUpperCase(), t.toLowerCase()].some((v) => v && codeHash(v) === h); };
+const flag = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) === "1"; v ? localStorage.setItem(k, "1") : localStorage.removeItem(k); } catch { return false; } };
+const arcadeOwner = () => { try { return (JSON.parse(localStorage.getItem("daniels-arcade-v1") || "{}").owned || []).includes("owner"); } catch { return false; } };
+const isOwner = () => flag("sketch-strike-owner") || arcadeOwner();
+const autoOn = () => flag("sketch-strike-autodraw") || isOwner();
+
+const COLOR_WORDS = { red: "#d23b30", blue: "#2f6fd6", green: "#3fbf5f", yellow: "#ffd23f", orange: "#f08a24", purple: "#8e44ad", pink: "#f27ca5",
+  black: "#3b3631", white: "#f4f4f4", gold: "#d4a017", golden: "#d4a017", silver: "#bfc5cc", grey: "#7a8590", gray: "#7a8590", brown: "#8a5a35", camo: "#5d6b3a" };
+const INK = "#26221d", GLASS = "#9fd8ff", METAL = "#6d7379", DARK = "#3b3631", WOOD = "#8a5a35";
+function dense(pts, step = 9) {   // extra points along straight edges, so the smooth pen keeps the corners
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step));
+    for (let j = 1; j <= n; j++) out.push([ax + (bx - ax) * j / n, ay + (by - ay) * j / n]);
+  }
+  return out;
+}
+const rr = (x, y, w, h, r = 0) => {
+  r = Math.min(r, w / 2, h / 2);
+  if (!r) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
+  const pts = [];
+  for (const [cx, cy, a0] of [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]])
+    for (let i = 0; i <= 6; i++) { const a = a0 + i / 6 * Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  pts.push(pts[0].slice()); return pts;
+};
+const ov = (cx, cy, rx, ry = rx, n = 32) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(i / n * TAU) * rx, cy + Math.sin(i / n * TAU) * ry]);
+const closed = (pts) => [...pts, pts[0]];
+function pencil() {
+  const items = []; let seed = 11;
+  const d = {
+    items,
+    part(pts, fill, size = 6) { pts = dense(pts); if (fill) items.push({ kind: "shape", pts, color: fill }); items.push({ color: INK, size, brush: "marker", seed: seed++, pts: pts.map((q) => q.slice()) }); return d; },
+    poly(pts, fill, size) { return d.part(closed(pts), fill, size); },
+    rect(x, y, w, h, fill, r = 0, size) { return d.part(rr(x, y, w, h, r), fill, size); },
+    oval(cx, cy, rx, ry, fill, size) { return d.part(ov(cx, cy, rx, ry), fill, size); },
+    line(pts, color = INK, size = 6, brush = "marker") { items.push({ color, size, brush, seed: seed++, pts: dense(pts, 7) }); return d; },
+    wheel(cx, cy, r, spokes = 6, hub = "#cfd4d8") {
+      d.oval(cx, cy, r, r, DARK, 7); d.oval(cx, cy, r * .55, r * .55, hub, 5);
+      for (let i = 0; i < spokes; i++) { const a = i / spokes * TAU; d.line([[cx + Math.cos(a) * r * .15, cy + Math.sin(a) * r * .15], [cx + Math.cos(a) * r * .5, cy + Math.sin(a) * r * .5]], INK, 4); }
+      return d;
+    },
+    flame(x, y, len, h) {
+      d.poly([[x, y - h / 2], [x + len * .7, y - h * .7], [x + len * .45, y - h * .15], [x + len, y], [x + len * .45, y + h * .15], [x + len * .7, y + h * .7], [x, y + h / 2]], "#f08a24", 5);
+      return d.poly([[x, y - h / 4], [x + len * .5, y - h * .3], [x + len * .3, y], [x + len * .5, y + h * .3], [x, y + h / 4]], "#ffd23f", 4);
+    },
+  };
+  return d;
+}
+// The best drawing of each thing, facing right → on the 900 × 520 pad. M = its main colour.
+const ART = {
+  // ----------------------------------------------------------------- guns
+  pistol: (d, M = "#7a8590") => d.poly([[300, 240], [420, 240], [400, 410], [285, 410], [275, 380]], WOOD)
+    .rect(250, 170, 400, 72, M, 12).rect(650, 188, 45, 34, METAL, 6).rect(600, 152, 22, 20, DARK, 4).rect(262, 156, 16, 16, DARK, 3)
+    .line([[430, 242], [440, 300], [510, 305], [525, 242]], INK, 6).line([[468, 248], [462, 285]], INK, 6)
+    .line([[285, 185], [285, 228]], INK, 4).line([[305, 185], [305, 228]], INK, 4).line([[325, 185], [325, 228]], INK, 4)
+    .line([[310, 300], [380, 300]], "#5b3a29", 4).line([[305, 340], [375, 340]], "#5b3a29", 4),
+  rifle: (d, M = "#4e5a3c") => d.poly([[80, 215], [260, 228], [260, 300], [80, 345], [95, 280]], WOOD)
+    .poly([[300, 272], [355, 272], [335, 365], [285, 358]], DARK).poly([[400, 272], [455, 272], [490, 395], [435, 402]], DARK)
+    .rect(250, 200, 310, 74, M, 10).rect(560, 222, 280, 24, METAL, 6).rect(805, 200, 16, 24, DARK, 3)
+    .rect(320, 150, 190, 36, DARK, 16).oval(510, 168, 9, 18, GLASS, 4).rect(370, 186, 16, 14, DARK).rect(450, 186, 16, 14, DARK)
+    .line([[365, 274], [372, 300], [405, 300]], INK, 5),
+  machinegun: (d, M = "#3b4148") => d.rect(70, 210, 160, 74, "#4a4f55", 12).poly([[280, 280], [335, 280], [320, 370], [270, 365]], DARK)
+    .rect(220, 192, 340, 92, M, 10).rect(560, 212, 250, 48, "#7c8389", 8)
+    .oval(590, 236, 9, 9, INK, 3).oval(630, 236, 9, 9, INK, 3).oval(670, 236, 9, 9, INK, 3).oval(710, 236, 9, 9, INK, 3).oval(750, 236, 9, 9, INK, 3)
+    .rect(810, 224, 55, 24, DARK, 5).rect(360, 284, 120, 84, "#5d6b3a", 8).line([[480, 300], [505, 322], [530, 300], [555, 322], [580, 300]], "#d4a017", 12)
+    .line([[300, 192], [330, 150], [440, 150], [470, 192]], INK, 9).line([[720, 260], [680, 390]], INK, 7).line([[740, 260], [780, 390]], INK, 7),
+  minigun: (d, M = "#5a6068") => {
+    d.rect(80, 200, 110, 84, "#5d6b3a", 10).poly([[240, 300], [300, 300], [290, 405], [228, 400]], DARK);
+    for (let i = 0; i < 6; i++) d.rect(420, 188 + i * 16, 410, 13, i % 2 ? "#8a9096" : "#b7bdc2", 6);
+    return d.rect(570, 178, 30, 114, DARK, 8).rect(790, 178, 28, 114, DARK, 8).rect(190, 165, 240, 140, M, 34)
+      .line([[245, 168], [270, 112], [380, 112], [405, 168]], INK, 11).oval(310, 235, 34, 34, "#8a9096", 5);
+  },
+  shotgun: (d, M = WOOD) => d.poly([[70, 228], [300, 212], [300, 288], [70, 338], [90, 280]], M)
+    .rect(290, 202, 150, 84, "#4a4f55", 10).rect(440, 210, 400, 26, "#7c8389", 7).rect(440, 238, 400, 26, "#959ba0", 7)
+    .rect(520, 262, 170, 36, M, 12).line([[350, 286], [360, 320], [400, 320], [410, 286]], INK, 6).oval(830, 223, 5, 8, INK, 3).oval(830, 251, 5, 8, INK, 3),
+  sniper: (d, M = "#4e5a3c") => d.poly([[50, 240], [250, 222], [250, 290], [50, 345], [100, 292]], M)
+    .poly([[300, 272], [350, 272], [335, 360], [288, 354]], DARK).rect(240, 212, 260, 62, M, 10).rect(500, 230, 350, 18, METAL, 5).rect(845, 222, 36, 34, DARK, 5)
+    .rect(330, 196, 18, 18, DARK).rect(430, 196, 18, 18, DARK).rect(270, 146, 240, 50, "#2b2b2b", 20).oval(512, 171, 10, 24, GLASS, 4).oval(268, 171, 8, 20, "#555", 4)
+    .line([[720, 248], [670, 385]], INK, 7).line([[740, 248], [790, 385]], INK, 7),
+  rocket: (d, M = "#4e5a3c") => d.poly([[330, 268], [372, 268], [362, 365], [322, 362]], DARK).poly([[520, 268], [562, 268], [552, 352], [515, 352]], DARK)
+    .poly([[150, 192], [105, 172], [105, 290], [150, 270]], "#555").rect(150, 190, 600, 80, M, 22).rect(250, 184, 30, 92, DARK, 5).rect(620, 184, 30, 92, DARK, 5)
+    .poly([[750, 192], [870, 230], [750, 268]], "#d23b30").rect(440, 145, 60, 40, DARK, 8).line([[300, 230], [600, 230]], "#ffd23f", 8),
+  grenade: (d, M = "#5d6b3a") => d.rect(80, 220, 180, 64, "#4a4f55", 14).poly([[300, 330], [350, 330], [340, 410], [292, 405]], DARK)
+    .rect(460, 200, 330, 96, METAL, 16).rect(780, 190, 44, 116, DARK, 10).oval(370, 248, 100, 100, M, 7)
+    .oval(370, 198, 20, 20, DARK, 4).oval(415, 273, 20, 20, DARK, 4).oval(325, 273, 20, 20, DARK, 4).oval(370, 248, 16, 16, "#cfd4d8", 4),
+  laser: (d, M = "#e8ecf5") => d.poly([[300, 202], [360, 130], [430, 198]], "#3a6ad6").poly([[300, 285], [355, 285], [335, 385], [285, 380]], DARK)
+    .poly([[190, 205], [600, 182], [690, 222], [600, 302], [210, 292]], M).rect(600, 224, 250, 32, "#6fd3ff", 14)
+    .rect(640, 210, 16, 60, "#3a6ad6", 6).rect(705, 210, 16, 60, "#3a6ad6", 6).rect(770, 210, 16, 60, "#3a6ad6", 6)
+    .oval(410, 242, 42, 42, "#41e0ff", 6).line([[860, 240], [895, 240]], "#41e0ff", 12, "neon"),
+  flame: (d, M = "#d23b30") => d.rect(220, 285, 270, 90, M, 45).poly([[300, 270], [350, 270], [338, 285]], DARK)
+    .rect(210, 198, 340, 72, "#555", 12).rect(550, 214, 230, 38, METAL, 8).rect(775, 202, 32, 62, DARK, 8)
+    .line([[490, 330], [560, 330], [600, 255]], INK, 9).flame(812, 233, 85, 90),
+  water: (d, M = "#ff8c1a") => d.poly([[250, 285], [320, 285], [300, 395], [235, 390]], "#3fbf5f").rect(270, 128, 270, 94, "#2f9cf5", 44)
+    .rect(195, 218, 450, 74, M, 30).rect(645, 236, 180, 32, "#ffd23f", 12).rect(440, 288, 130, 42, "#3fbf5f", 16)
+    .line([[300, 160], [500, 160]], "#ffffff", 8).line([[845, 245], [875, 235]], "#2f9cf5", 10).line([[848, 262], [885, 268]], "#2f9cf5", 10),
+  bow: (d, M = WOOD) => {
+    const arc = Array.from({ length: 25 }, (_, i) => { const t = i / 12 - 1; return [380 + (1 - t * t) * 120, 260 + t * 200]; });
+    return d.line([[380, 60], [380, 460]], "#555", 3).line(arc, M, 16).rect(486, 228, 26, 64, "#5b3a29", 8)
+      .line([[180, 260], [830, 260]], "#8a5a35", 8).poly([[830, 240], [885, 260], [830, 280]], "#bfc5cc")
+      .poly([[180, 260], [215, 228], [265, 228], [235, 260]], "#d23b30").poly([[180, 260], [215, 292], [265, 292], [235, 260]], "#d23b30");
+  },
+  cannon: (d, M = DARK) => d.oval(185, 240, 32, 62, M).poly([[200, 180], [800, 205], [800, 275], [200, 300]], M).rect(790, 192, 34, 96, "#222", 10)
+    .poly([[200, 290], [570, 290], [530, 385], [240, 385]], WOOD).wheel(385, 385, 95, 8, "#c79a63").line([[330, 200], [330, 290]], "#d4a017", 7).line([[620, 210], [620, 280]], "#d4a017", 7),
+  // ----------------------------------------------------------------- vehicles
+  car: (d, M = "#d23b30") => d.poly([[90, 330], [130, 262], [300, 250], [385, 168], [600, 168], [705, 250], [820, 268], [845, 330], [822, 372], [100, 372]], M)
+    .poly([[405, 186], [492, 186], [492, 250], [330, 250]], GLASS).poly([[512, 186], [590, 186], [668, 250], [512, 250]], GLASS)
+    .line([[502, 256], [502, 360]], INK, 5).line([[530, 285], [560, 285]], INK, 5).oval(818, 302, 15, 11, "#ffe680", 4).rect(92, 296, 22, 22, "#ff6b6b", 4)
+    .wheel(250, 372, 60).wheel(685, 372, 60),
+  truck: (d, M = "#2f6fd6") => d.rect(80, 140, 480, 220, "#e8e0cc", 10).line([[180, 160], [180, 340]], "#b9ad94", 5).line([[300, 160], [300, 340]], "#b9ad94", 5).line([[420, 160], [420, 340]], "#b9ad94", 5)
+    .poly([[570, 200], [742, 200], [822, 282], [832, 362], [570, 362]], M).poly([[600, 216], [730, 216], [792, 282], [600, 282]], GLASS)
+    .rect(560, 355, 285, 22, "#555", 8).oval(815, 315, 13, 13, "#ffe680", 4).wheel(200, 382, 56).wheel(420, 382, 56).wheel(720, 382, 56),
+  tank: (d, M = "#5d6b3a") => {
+    d.rect(110, 300, 690, 112, DARK, 56);
+    for (let x = 175; x <= 745; x += 95) d.oval(x, 356, 30, 30, "#8a9096", 5);
+    return d.poly([[130, 250], [770, 250], [810, 302], [100, 302]], M).rect(590, 194, 285, 28, "#4e5a3c", 7).rect(865, 186, 30, 44, DARK, 6)
+      .poly([[285, 168], [560, 168], [605, 252], [255, 252]], "#4e5a3c").oval(410, 168, 44, 15, "#4e5a3c", 5);
+  },
+  motorbike: (d, M = "#d23b30") => d.wheel(220, 380, 85, 8).wheel(680, 380, 85, 8).rect(200, 318, 190, 24, "#c9ced3", 12)
+    .rect(400, 298, 125, 74, "#7c8389", 12).poly([[300, 282], [600, 260], [565, 345], [360, 352]], M).poly([[400, 232], [540, 220], [565, 266], [400, 282]], M)
+    .poly([[255, 250], [420, 240], [410, 272], [268, 282]], DARK).line([[600, 250], [680, 380]], INK, 11).line([[590, 222], [630, 198], [665, 208]], INK, 9).oval(645, 250, 15, 15, "#ffe680", 4),
+  bicycle: (d, M = "#2f6fd6") => {
+    const W = (cx) => { d.part(ov(cx, 380, 95, 95), null, 9); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; d.line([[cx, 380], [cx + Math.cos(a) * 92, 380 + Math.sin(a) * 92]], "#999", 2); } d.oval(cx, 380, 10, 10, "#cfd4d8", 4); };
+    W(220); W(680);
+    return d.line([[220, 380], [420, 380], [370, 230], [220, 380]], M, 11).line([[370, 230], [620, 230], [420, 380]], M, 11).line([[620, 230], [680, 380]], M, 10)
+      .poly([[320, 215], [410, 212], [400, 230], [330, 232]], DARK).line([[370, 230], [365, 215]], INK, 6).line([[612, 230], [600, 190], [650, 182]], INK, 8)
+      .oval(420, 380, 20, 20, "#cfd4d8", 4).line([[420, 380], [455, 420]], INK, 6).line([[442, 420], [470, 420]], INK, 8);
+  },
+  plane: (d, M = "#e8ecf5") => d.poly([[80, 240], [60, 105], [150, 105], [225, 240]], "#2f6fd6").poly([[90, 280], [205, 280], [155, 335], [80, 335]], "#2f6fd6")
+    .poly([[60, 242], [700, 230], [820, 252], [865, 280], [820, 302], [700, 312], [80, 302]], M).poly([[380, 292], [525, 292], [425, 440], [338, 440]], "#2f6fd6")
+    .poly([[760, 246], [822, 256], [846, 272], [778, 272]], GLASS).line([[110, 285], [800, 285]], "#d23b30", 6)
+    .oval(320, 262, 11, 11, GLASS, 3).oval(380, 261, 11, 11, GLASS, 3).oval(440, 260, 11, 11, GLASS, 3).oval(500, 259, 11, 11, GLASS, 3).oval(560, 258, 11, 11, GLASS, 3).oval(620, 257, 11, 11, GLASS, 3).oval(680, 256, 11, 11, GLASS, 3),
+  helicopter: (d, M = "#3fbf5f") => d.poly([[405, 252], [100, 268], [100, 296], [412, 320]], M).poly([[100, 270], [68, 196], [110, 196], [142, 276]], M)
+    .line([[60, 196], [130, 196]], "#555", 6).line([[95, 160], [95, 232]], "#555", 6).oval(560, 282, 172, 96, M)
+    .poly([[622, 202], [702, 212], [728, 282], [622, 282]], GLASS).rect(546, 160, 26, 30, "#555", 4).line([[240, 158], [880, 158]], "#555", 11)
+    .line([[480, 368], [470, 412]], INK, 7).line([[650, 368], [660, 412]], INK, 7).line([[410, 412], [720, 412], [745, 396]], INK, 8),
+  boat: (d, M = "#d23b30") => d.line([[60, 425], [120, 410], [180, 425], [240, 410], [300, 425], [360, 410], [420, 425], [480, 410], [540, 425], [600, 410], [660, 425], [720, 410], [780, 425], [840, 410]], "#2f9cf5", 7)
+    .rect(300, 190, 290, 92, "#fffdf6", 12).rect(330, 210, 62, 42, GLASS, 6).rect(415, 210, 62, 42, GLASS, 6).rect(500, 210, 62, 42, GLASS, 6)
+    .poly([[80, 280], [862, 280], [762, 400], [162, 400]], M).line([[115, 320], [825, 320]], "#ffffff", 10)
+    .line([[620, 190], [620, 105]], INK, 6).poly([[620, 105], [688, 125], [620, 148]], "#ffd23f", 5),
+  submarine: (d, M = "#ffd23f") => d.poly([[118, 232], [88, 185], [175, 236]], M).oval(65, 270, 14, 32, "#7c8389", 4).oval(65, 332, 14, 32, "#7c8389", 4)
+    .line([[470, 150], [470, 88], [515, 88]], INK, 11).poly([[330, 232], [360, 150], [522, 150], [545, 232]], M).rect(88, 228, 725, 145, M, 72)
+    .oval(240, 300, 23, 23, GLASS, 5).oval(345, 300, 23, 23, GLASS, 5).oval(450, 300, 23, 23, GLASS, 5).oval(555, 300, 23, 23, GLASS, 5).oval(660, 300, 23, 23, GLASS, 5),
+  rocketship: (d, M = "#e8ecf5") => d.flame(160, 260, -120, 80).poly([[205, 202], [148, 118], [325, 202]], "#d23b30").poly([[205, 318], [148, 402], [325, 318]], "#d23b30")
+    .rect(155, 220, 50, 80, "#555", 8).rect(200, 200, 485, 120, M, 40).poly([[672, 200], [868, 260], [672, 320]], "#d23b30")
+    .oval(560, 260, 36, 36, GLASS, 7).line([[300, 220], [300, 300]], "#2f6fd6", 8).line([[330, 220], [330, 300]], "#2f6fd6", 8),
+  train: (d, M = "#c0392b") => d.oval(612, 110, 26, 18, "#d9d9d9", 4).oval(650, 70, 34, 22, "#e8e8e8", 4).poly([[582, 222], [570, 140], [642, 140], [630, 222]], DARK)
+    .rect(300, 218, 405, 114, M, 14).rect(108, 140, 205, 192, M, 10).rect(150, 168, 112, 72, GLASS, 6).rect(94, 122, 232, 26, DARK, 7)
+    .poly([[700, 300], [785, 382], [700, 382]], "#555").rect(98, 330, 625, 30, DARK, 7).oval(708, 256, 17, 17, "#ffe680", 4)
+    .wheel(190, 392, 52).wheel(332, 392, 52).wheel(522, 392, 42).wheel(642, 392, 42).line([[190, 392], [642, 392]], "#c9ced3", 7),
+  skateboard: (d, M = "#f27ca5") => d.rect(222, 330, 92, 18, "#aaa", 6).rect(588, 330, 92, 18, "#aaa", 6)
+    .oval(232, 372, 28, 28, "#ffd23f").oval(304, 372, 28, 28, "#ffd23f").oval(598, 372, 28, 28, "#ffd23f").oval(670, 372, 28, 28, "#ffd23f")
+    .poly([[100, 268], [180, 298], [720, 298], [800, 268], [822, 290], [742, 332], [160, 332], [78, 290]], M)
+    .line([[330, 315], [380, 305], [420, 318], [470, 305], [520, 318], [570, 305]], "#ffd23f", 8),
+};
+// Anything else: words → pictures (this list first, then 🧠 Nullp's AI, then a ❓ mystery).
+const WORD_EMOJI = {
+  dragon: "🐉", dino: "🦖", dinosaur: "🦖", trex: "🦖", unicorn: "🦄", horse: "🐴", dog: "🐶", puppy: "🐶", cat: "🐱", kitten: "🐱", lion: "🦁", tiger: "🐯", bear: "🐻",
+  panda: "🐼", monkey: "🐵", gorilla: "🦍", fox: "🦊", wolf: "🐺", pig: "🐷", cow: "🐮", chicken: "🐔", duck: "🦆", bird: "🐦", eagle: "🦅", owl: "🦉", penguin: "🐧",
+  frog: "🐸", snake: "🐍", turtle: "🐢", fish: "🐟", shark: "🦈", whale: "🐋", dolphin: "🐬", octopus: "🐙", crab: "🦀", bee: "🐝", spider: "🕷️", bug: "🐛", butterfly: "🦋",
+  mouse: "🐭", rabbit: "🐰", bunny: "🐰", elephant: "🐘", giraffe: "🦒", zebra: "🦓", crocodile: "🐊", alligator: "🐊", bat: "🦇", sloth: "🦥", koala: "🐨", hamster: "🐹", parrot: "🦜", flamingo: "🦩", snail: "🐌", scorpion: "🦂", lizard: "🦎", camel: "🐫", goat: "🐐", sheep: "🐑", deer: "🦌", hedgehog: "🦔", squirrel: "🐿️", rat: "🐀", worm: "🪱", jellyfish: "🪼", squid: "🦑", lobster: "🦞",
+  banana: "🍌", apple: "🍎", pizza: "🍕", burger: "🍔", hamburger: "🍔", taco: "🌮", hotdog: "🌭", fries: "🍟", cake: "🎂", cookie: "🍪", donut: "🍩", doughnut: "🍩", icecream: "🍦", candy: "🍬",
+  lollipop: "🍭", chocolate: "🍫", cheese: "🧀", egg: "🥚", bread: "🍞", watermelon: "🍉", strawberry: "🍓", cherry: "🍒", grapes: "🍇", carrot: "🥕", corn: "🌽", pineapple: "🍍", lemon: "🍋", orange: "🍊", coconut: "🥥", avocado: "🥑", broccoli: "🥦", potato: "🥔", sushi: "🍣", popcorn: "🍿", soda: "🥤", milk: "🥛", coffee: "☕", pancake: "🥞", sandwich: "🥪", noodles: "🍜", spaghetti: "🍝",
+  fire: "🔥", flame: "🔥", lava: "🌋", volcano: "🌋", ice: "🧊", snow: "❄️", snowman: "⛄", lightning: "⚡", thunder: "⚡", rainbow: "🌈", star: "⭐", sun: "☀️", moon: "🌙",
+  cloud: "☁️", tornado: "🌪️", water: "💧", wave: "🌊", ocean: "🌊", tree: "🌳", flower: "🌸", rose: "🌹", mushroom: "🍄", rock: "🪨", diamond: "💎", gem: "💎", crystal: "💎", gold: "🪙", coin: "🪙", money: "💰", cactus: "🌵", leaf: "🍃", planet: "🪐", earth: "🌍", world: "🌍", comet: "☄️", galaxy: "🌌",
+  robot: "🤖", alien: "👽", ufo: "🛸", ghost: "👻", zombie: "🧟", vampire: "🧛", wizard: "🧙", witch: "🧙", ninja: "🥷", pirate: "🏴‍☠️", king: "🤴", queen: "👸", princess: "👸",
+  knight: "🛡️", superhero: "🦸", hero: "🦸", villain: "🦹", monster: "👾", devil: "😈", angel: "😇", skull: "💀", skeleton: "💀", clown: "🤡", poop: "💩", mermaid: "🧜", fairy: "🧚", elf: "🧝", genie: "🧞", troll: "🧌", baby: "👶", dad: "👨", mom: "👩", man: "👨", woman: "👩", boy: "👦", girl: "👧", grandma: "👵", grandpa: "👴", teacher: "🧑‍🏫", police: "👮", cop: "👮", doctor: "🧑‍⚕️", chef: "🧑‍🍳", astronaut: "🧑‍🚀", cowboy: "🤠", santa: "🎅",
+  sword: "🗡️", shield: "🛡️", axe: "🪓", hammer: "🔨", bomb: "💣", magnet: "🧲", crown: "👑", trophy: "🏆", ball: "⚽", soccer: "⚽", football: "🏈", basketball: "🏀", baseball: "⚾", tennis: "🎾",
+  guitar: "🎸", drum: "🥁", trumpet: "🎺", phone: "📱", computer: "💻", tv: "📺", camera: "📷", book: "📖", pencil: "✏️", paint: "🎨", gift: "🎁", present: "🎁", balloon: "🎈", key: "🔑", lock: "🔒",
+  heart: "❤️", house: "🏠", home: "🏠", castle: "🏰", tower: "🗼", tent: "⛺", bed: "🛏️", toilet: "🚽", chair: "🪑", door: "🚪", clock: "⏰", bell: "🔔", lamp: "💡", battery: "🔋", magic: "✨", sparkle: "✨", toy: "🧸", teddy: "🧸",
+  shoe: "👟", hat: "🎩", glasses: "👓", sock: "🧦", umbrella: "☂️", rocket: "🚀", eye: "👁️", brain: "🧠", tooth: "🦷", hand: "✋", muscle: "💪", boom: "💥", explosion: "💥", tnt: "🧨", dynamite: "🧨", poison: "☠️", potion: "🧪", slime: "🟢", cube: "🧊", box: "📦", flag: "🚩", map: "🗺️", ninja_star: "✴️", trash: "🗑️", sock_monkey: "🐒",
+};
+const COLOR_EMOJI = { red: "🟥", blue: "🟦", green: "🟩", yellow: "🟨", orange: "🟧", purple: "🟪", black: "⬛", white: "⬜", brown: "🟫" };
+function dictEmoji(text, skip = "") {
+  const out = [];
+  for (let w of String(text).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)) {
+    if (!w || w === skip) continue;
+    const e = WORD_EMOJI[w] || WORD_EMOJI[w.replace(/(es|s)$/, "")] || WORD_EMOJI[w.replace(/s$/, "")];
+    if (e && !out.includes(e)) out.push(e);
+  }
+  return out.slice(0, 3);
+}
+async function emojiFor(text) {
+  const local = dictEmoji(text);
+  if (local.length) return { emoji: local, from: "📖" };
+  try {
+    const r = await fetch("/api/sketch/emoji", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(35000) });
+    const j = await r.json();
+    if (r.ok && j.emoji && j.emoji.length) return { emoji: j.emoji, from: "🧠" };
+  } catch {}
+  return { emoji: ["❓"], from: "" };
+}
+// Big pictures for anything, plus pencil lines: speed lines behind a vehicle, zap lines in front of a gun.
+function anythingItems(kind, emoji) {
+  const d = pencil(), [main, ...more] = emoji;
+  if (kind === "vehicle") {
+    d.line([[60, 200], [190, 200]], INK, 7).line([[30, 260], [180, 260]], INK, 7).line([[60, 320], [190, 320]], INK, 7);
+    d.line([[220, 430], [700, 430]], "#8a8070", 5);
+  } else {
+    d.line([[730, 215], [830, 170]], INK, 7).line([[745, 260], [870, 260]], INK, 7).line([[730, 305], [830, 350]], INK, 7);
+  }
+  d.items.push({ kind: "stamp", emoji: main, x: 450, y: 262, size: 330 });
+  more.forEach((e, i) => d.items.push({ kind: "stamp", emoji: e, x: i ? 640 : 260, y: 120, size: 140 }));
+  return d.items;
+}
+let autoRef = null, autoType = null, autoRun = 0;
+$("autoBtn").onclick = async () => {
+  const name = $("nameIn").value.trim(), warn = $("drawWarn"), kind = state.stage, T = typesOf(kind);
+  if (!name) { warn.innerHTML = `🪄 Type <b>anything</b> in the 🏷️ name box first, like <b>${kind === "gun" ? "sniper" : "tank"}</b>, <b>dragon</b> or <b>banana</b>.`; $("nameIn").focus(); return; }
+  const run = ++autoRun;
+  const m = matchWords(kind, name), known = m && m.type && ART[m.type];
+  const color = Object.keys(COLOR_WORDS).find((w) => new RegExp(`\\b${w}\\b`, "i").test(name));
+  let items, type, said;
+  if (known) {   // one of the 25 it draws by hand, with stickers for any other words ("banana car" → a car with 🍌)
+    items = ART[m.type](pencil(), ...(color ? [COLOR_WORDS[color]] : [])).items;
+    dictEmoji(name, m.word).slice(0, 2).forEach((e, i) => items.push({ kind: "stamp", emoji: e, x: i ? 560 : 400, y: kind === "gun" ? 225 : 280, size: 95 }));
+    type = m.type; said = `the best <b>${T[type].emoji} ${T[type].name}</b>`;
+  } else {
+    warn.textContent = "🪄 thinking what “" + name + "” looks like…";
+    const got = await emojiFor(name);
+    if (run !== autoRun) return;
+    const emoji = got.emoji[0] === "❓" && color ? [COLOR_EMOJI[color] || "❓"] : got.emoji;
+    items = anythingItems(kind, emoji);
+    type = m && m.type ? m.type : "mystery";
+    said = `<b>${esc(name)}</b> ${emoji.join("")}${got.from === "🧠" ? " (🧠 the AI picked the picture)" : ""}`;
+  }
+  // draw it in front of you, line by line
+  const before = [], steps = [];   // a fresh page (↩️ Undo brings back what was there)
+  items.forEach((it, i) => { if (it.kind) steps.push([i + 1, null]); else for (const f of [.3, .6, 1]) steps.push([i, f]); });
+  undoStack.push(strokes); redoStack = [];
+  let n = 0;
+  const tick = () => {
+    if (run !== autoRun) return;
+    for (let k = 0; k < 3 && n < steps.length; k++, n++) {
+      const [i, f] = steps[n];
+      strokes = [...before, ...items.slice(0, i), ...(f ? [{ ...items[i], pts: items[i].pts.slice(0, Math.max(2, Math.ceil(items[i].pts.length * f))) }] : [])];
+    }
+    rebuildLayer(); redrawPad();
+    if (n < steps.length) return requestAnimationFrame(tick);
+    strokes = [...before, ...items]; rebuildLayer(); redrawPad();
+    autoRef = strokes; autoType = type;
+    warn.innerHTML = `🪄 The magic pencil drew ${said}! Change anything you like, then press ✨ Make it real!`;
+  };
+  warn.textContent = "🪄 drawing…"; tick();
+};
+pad.addEventListener("pointerdown", () => { autoRun++; }, true);   // you started drawing: the magic pencil stops
+
+// ======================================================================= 👑 owner panel
+const POWERS = [["god", "🛡️ Can't get hurt"], ["ink", "✏️ Endless ink"], ["onehit", "💥 One-hit kills"], ["rapid", "🔫 3× fire speed"], ["speed", "⚡ Super speed"]];
+let powers = {}; try { powers = JSON.parse(localStorage.getItem("sketch-strike-powers")) || {}; } catch {}
+const pow = (k) => !!powers[k] && isOwner();
+function refreshOwner() {
+  const own = isOwner();
+  $("ownerBtn").hidden = $("ownerPauseBtn").hidden = !own;
+  $("autoBtn").hidden = !autoOn();
+}
+const ACTS = [
+  ["next", "⏭️ Next wave / round"], ["wave10", "🔟 Jump to wave 10"], ["wipe", "💣 Wipe out all monsters"],
+  ["eraser", "🩷 Spawn the Eraser"], ["rival", "🔴 Spawn a Rival"], ["horde", "👾 +10 monsters"],
+  ["minions", "🟦 +5 minions"], ["people", "🧍 +5 people"], ["heal", "❤️ Full health"],
+  ["ink100", "✏️ Full ink now"], ["red", "🔴 Spawn a red team"], ["shield", "🛡️ Armor for 20s"],
+];
+function renderOwner(msg = "") {
+  $("ownPowers").innerHTML = POWERS.map(([k, t]) => `<button class="chip${powers[k] ? " on" : ""}" data-pow="${k}">${t}</button>`).join("")
+    + `<span class="chip on" title="always on for the owner">🪄 Auto-draw</span>`;
+  $("ownActs").innerHTML = ACTS.map(([k, t]) => `<button class="btn" data-act="${k}"${game.on ? "" : " disabled"}>${t}</button>`).join("");
+  $("ownerHint").textContent = msg || (game.on ? "The battle is paused while this is open." : "Start a battle to use the battle buttons. Powers work in every battle.");
+}
+let ownerPaused = false;
+function openOwner() {
+  if (!isOwner()) return;
+  if (game.on && !game.paused) { game.paused = true; ownerPaused = true; }
+  renderOwner(); renderCodeBits(); $("mkMsg").textContent = ""; $("ownerBox").classList.add("on");
+}
+function closeOwner() {
+  $("ownerBox").classList.remove("on");
+  if (ownerPaused && game.on) { game.paused = false; last = performance.now(); }
+  ownerPaused = false; refreshOwner();
+}
+$("ownerBtn").onclick = openOwner;
+$("ownerPauseBtn").onclick = () => { togglePause(); openOwner(); };
+$("ownClose").onclick = closeOwner;
+$("ownerBox").onclick = (e) => { if (e.target.id === "ownerBox") closeOwner(); };
+$("ownPowers").onclick = (e) => {
+  const b = e.target.closest("[data-pow]"); if (!b) return;
+  powers[b.dataset.pow] = !powers[b.dataset.pow];
+  try { localStorage.setItem("sketch-strike-powers", JSON.stringify(powers)); } catch {}
+  renderOwner(`${powers[b.dataset.pow] ? "✅ ON" : "⬜ OFF"}: ${b.textContent}`);
+};
+$("ownActs").onclick = (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || !game.on) return;
+  const a = b.dataset.act, many = (type, n) => { for (let i = 0; i < n; i++) spawn(type); };
+  if (a === "next" || a === "wave10" || a === "wipe") {
+    enemies.forEach((m) => { m.dead = true; puff(m.x, m.y, m.color, 6); }); enemies = []; foes = [];
+    if (a !== "wipe") { game.queue = []; if (a === "wave10") game.wave = Math.max(game.wave, 9); game.breakT = .2; }
+  }
+  if (a === "eraser") many("eraser", 1);
+  if (a === "rival") { if (!rivalSprite) rivalSprite = makeRivalSprite(); many("rival", 1); }
+  if (a === "red") { if (!rivalSprite) rivalSprite = makeRivalSprite(); game.teamAngle = rand(0, TAU); many("rival", 1); many("redMinion", 5); many("redPerson", 3); }
+  if (a === "horde") many("scribbler", 10);
+  if (a === "minions" || a === "people") { game.team[a] += 5; spawnTeam(); }
+  if (a === "heal") P.hp = P.max;
+  if (a === "ink100") game.ink = 100;
+  if (a === "shield") P.armorT = 20;
+  renderOwner(`✅ Done: ${b.textContent}`);
+};
+$("ownReset").onclick = () => { try { localStorage.removeItem("sketch-strike-best"); } catch {} renderOwner("🏆 Best score reset to 0."); };
+$("ownLeave").onclick = () => {
+  flag("sketch-strike-owner", false);
+  if (arcadeOwner()) return renderOwner("You're still the owner through your 👑 arcade account.");
+  closeOwner();
+};
+addEventListener("keydown", (e) => {
+  if ($("ownerBox").classList.contains("on")) {
+    if (e.code === "Escape") closeOwner();
+    if (!["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    return;
+  }
+  if (e.code === "KeyO" && game.on && !e.repeat && !e.metaKey && !e.ctrlKey && isOwner() && !$("sDraw").classList.contains("on") && !$("sResult").classList.contains("on")) { e.preventDefault(); e.stopImmediatePropagation(); openOwner(); }
+}, true);
+refreshOwner();
+
+// ======================================================================= 🗺️ maps + 📖 chapters
+// lake: what the blobs on the ground are (water slows cars and speeds boats; ice is slippery; lava burns).
+// rock: what the obstacles look like. slide: 1 = normal grip, lower = slippery everywhere (space).
+const MAPS = {
+  notebook: { name: "Notebook Page", emoji: "📓", desc: "Lined paper, lakes and rocks.", bg: "linear-gradient(#fbf7ea,#e6eef8)", lake: "water", lakes: 4, rock: "rock", rocks: 26 },
+  desert:   { name: "Sandy Desert", emoji: "🏜️", desc: "Cactuses and a few oases. Sand is a bit slow.", bg: "linear-gradient(#f7d99a,#e9b96a)", tint: "rgba(236,190,110,.42)", lake: "water", lakes: 2, lakeSize: .6, rock: "cactus", rocks: 34, ground: .9 },
+  snow:     { name: "Snowy Peaks", emoji: "❄️", desc: "Frozen lakes are SLIPPERY. Pine trees everywhere.", bg: "linear-gradient(#f4f9ff,#cfe2f7)", tint: "rgba(235,244,255,.7)", lake: "ice", lakes: 5, rock: "pine", rocks: 38 },
+  city:     { name: "Doodle City", emoji: "🏙️", desc: "Roads between big buildings. Roads are fast!", bg: "linear-gradient(#d9dce2,#aeb4bf)", tint: "rgba(190,195,205,.45)", lake: "water", lakes: 1, lakeSize: .5, rock: "building", city: true },
+  islands:  { name: "Island Hop", emoji: "🏝️", desc: "Mostly sea. Boats and planes love it.", bg: "linear-gradient(#bfe0f7,#7fc1ef)", tint: "rgba(250,236,190,.35)", sea: true, lake: "water", rock: "palm", rocks: 30 },
+  lava:     { name: "Lava Land", emoji: "🌋", desc: "Lava pools BURN anything that isn't flying.", bg: "linear-gradient(#5a2b22,#2b1612)", tint: "rgba(70,32,24,.72)", dark: true, lake: "lava", lakes: 6, rock: "volcanic", rocks: 24 },
+  space:    { name: "Outer Space", emoji: "🚀", desc: "No grip in space: you drift! Asteroids everywhere.", bg: "linear-gradient(#141a3a,#05060f)", space: true, dark: true, lake: "none", lakes: 0, rock: "asteroid", rocks: 30, slide: .3 },
+};
+const CHAPTERS = [
+  { map: "notebook", title: "The First Page", story: "Scribble monsters are crawling out of the notebook!", waves: 3 },
+  { map: "notebook", title: "Here Comes the Eraser", story: "Something pink and angry wants to rub you out.", waves: 4, boss: "eraser" },
+  { map: "desert", title: "Sand Scribbles", story: "The monsters ran into the desert. Watch out for the Sandworm!", waves: 4, boss: "sandworm" },
+  { map: "snow", title: "Frozen Ink", story: "Everything is icy... and a Yeti is guarding the peaks.", waves: 5, boss: "yeti" },
+  { map: "city", title: "Doodle City", story: "The monsters took over the city. Kick them out!", waves: 5, boss: "eraser" },
+  { map: "islands", title: "Island Hop", story: "Something with lots of arms lives in the sea...", waves: 5, boss: "kraken" },
+  { map: "lava", title: "The Lava Pen", story: "Don't touch the lava! The Lava King is waiting.", waves: 6, boss: "lavaking" },
+  { map: "space", title: "Ink in Space", story: "The last fight: the MEGA ERASER, in outer space!", waves: 6, boss: "megaeraser" },
+];
+let chapPick = 0, freeMap = "notebook"; try { freeMap = localStorage.getItem("sketch-strike-map") || "notebook"; } catch {}
+const chapDone = () => { try { return +localStorage.getItem("sketch-strike-chapters") || 0; } catch { return 0; } };   // chapters beaten
+const mapOpen = (m) => isOwner() || m === "notebook" || CHAPTERS.some((c, i) => c.map === m && i <= chapDone());
+if (!MAPS[freeMap] || !mapOpen(freeMap)) freeMap = "notebook";
+let MAP = MAPS.notebook;
+function renderChapters(msg = "") {
+  const done = chapDone();
+  $("chapList").innerHTML = CHAPTERS.map((c, i) => {
+    const open = i <= done || isOwner(), M = MAPS[c.map];
+    return `<button class="chcard${mode === "chapter" && chapPick === i ? " on" : ""}" data-ch="${i}"${open ? "" : " disabled"}>
+      ${i < done ? `<span class="tag">✅ beaten</span>` : i === done ? `<span class="tag">⭐ next</span>` : ""}
+      <div class="pic" style="background:${M.bg}">${open ? M.emoji : "🔒"}</div>
+      <b>${i + 1}. ${open ? c.title : "???"}</b><small>${open ? `${c.waves} waves${c.boss ? " + a boss" : ""} · ${M.emoji} ${M.name}` : "Beat the chapter before"}</small></button>`;
+  }).join("");
+  $("mapList").innerHTML = Object.entries(MAPS).map(([k, M]) => {
+    const open = mapOpen(k);
+    return `<button class="chcard${mode !== "chapter" && freeMap === k ? " on" : ""}" data-map="${k}"${open ? "" : " disabled"}>
+      <div class="pic" style="background:${M.bg}">${open ? M.emoji : "🔒"}</div>
+      <b>${open ? M.name : "Locked"}</b><small>${open ? M.desc : "Reach it in 📖 Chapters"}</small></button>`;
+  }).join("");
+  $("chapMsg").textContent = msg;
+}
+function playChapter(i) {
+  chapPick = i; mode = "chapter"; renderCodeBits();
+  if (state.gun && state.veh) startBattle(); else openDraw("gun");
+}
+$("chapBtn").onclick = () => { show("sChapters"); renderChapters(); };
+$("chapBack").onclick = () => show("sTitle");
+$("chapList").onclick = (e) => { const b = e.target.closest("[data-ch]"); if (b && !b.disabled) playChapter(+b.dataset.ch); };
+$("mapList").onclick = (e) => {
+  const b = e.target.closest("[data-map]"); if (!b || b.disabled) return;
+  freeMap = b.dataset.map; try { localStorage.setItem("sketch-strike-map", freeMap); } catch {}
+  if (mode === "chapter") { mode = "waves"; try { localStorage.setItem(MODE_KEY, mode); } catch {} renderCodeBits(); }
+  renderChapters(`🗺️ ${MAPS[freeMap].name} is your map for 👾 Monster Waves and ⚔️ Team Battle.`);
+};
+$("chapNext").onclick = () => playChapter(Math.min(CHAPTERS.length - 1, chapPick + 1));
+$("chapMenu").onclick = () => { show("sChapters"); renderChapters(); };
+function chapterWin() {
+  game.on = false;
+  const was = chapDone(), first = chapPick >= was;
+  if (first) try { localStorage.setItem("sketch-strike-chapters", Math.min(CHAPTERS.length, chapPick + 1)); } catch {}
+  const last = chapPick === CHAPTERS.length - 1, nextMap = !last && MAPS[CHAPTERS[chapPick + 1].map];
+  $("overBig").textContent = last ? "🏆 YOU BEAT THE WHOLE STORY!" : `🏆 Chapter ${chapPick + 1} complete!`;
+  $("overBig").classList.add("win");
+  $("overTxt").innerHTML = `Score <b>${game.score}</b> · ${game.kills} monsters`
+    + (first && !last ? `<br>🔓 Chapter ${chapPick + 2} is open${nextMap && !CHAPTERS.slice(0, chapPick + 1).some((c) => MAPS[c.map] === nextMap) ? ` + a new map: ${nextMap.emoji} ${nextMap.name}` : ""}!` : "");
+  $("chapWinRow").hidden = false; $("chapNext").hidden = last;
+  setTimeout(() => show("sOver"), 900);
+}
+
+// ======================================================================= the battle
+const cv = $("world"), ctx = cv.getContext("2d");
+const WORLD = { w: 3000, h: 2000 };
+let VW = 0, VH = 0, DPR = 1;
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
+addEventListener("resize", resize); resize();
+
+const keys = {}, mouse = { x: 0, y: 0, down: false };
+// Keys that drive/shoot: while you play they must not scroll the arcade page or press a button by accident.
+const GAME_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "KeyF", "KeyQ"]);
+const check = { lastKey: "", lastKeyAt: 0, ime: false, focusLostAt: 0, focusWhy: "" };
+const playing = () => game.on && !document.querySelector(".screen.on");
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable) return;
+  check.lastKey = e.key === " " ? "Space" : e.key; check.lastKeyAt = performance.now();
+  check.ime = e.key === "Process" || e.keyCode === 229;   // a Chinese (or other) typing mode is eating the keys
+  if (e.metaKey || e.ctrlKey) return;                       // ⌘/Ctrl shortcuts aren't driving
+  keys[e.code] = true;
+  if (playing() && (GAME_KEYS.has(e.code) || e.code.startsWith("Arrow"))) e.preventDefault();
+  if (e.code === "KeyC" && game.on && !e.repeat) toggleCheck();
+  if (!playing() || e.repeat) return;                       // holding a key down must not flip things on/off/on/off
+  if (e.code === "Escape" || e.code === "KeyP") togglePause();
+  if (e.code === "Space") useBoost();
+  if (e.code === "KeyF" && !game.paused) {
+    ctl.autoShoot = !ctl.autoShoot; saveControls(); renderControls();
+    tip(ctl.autoShoot ? "🔫 Auto-shoot <b>ON</b>: just aim!" : "🔫 Auto-shoot off: hold click to shoot", 2);
+  }
+  if (e.code === "KeyQ" && game.ink >= 100 && !game.paused) { game.paused = true; openDraw("gun", true); }
+});
+addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+  if (e.key === "Meta" || e.key === "Control") for (const k in keys) keys[k] = false;   // Mac drops key-ups while ⌘ is held
+});
+function aimAt(e) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; }
+cv.addEventListener("pointermove", (e) => { aimAt(e); if (mouse.down && e.buttons === 0) mouse.down = false; });
+cv.addEventListener("pointerdown", (e) => {
+  aimAt(e); mouse.down = true;
+  try { cv.setPointerCapture(e.pointerId); } catch {}       // let go anywhere (even outside the game) = stop shooting
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  window.focus();
+});
+for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) cv.addEventListener(ev, () => (mouse.down = false));
+addEventListener("pointerup", () => (mouse.down = false));
+cv.addEventListener("contextmenu", (e) => e.preventDefault());
+function lostKeyboard(why) {
+  mouse.down = false; for (const k in keys) keys[k] = false;
+  check.focusLostAt = performance.now(); check.focusWhy = why;
+  if (playing() && !game.paused) togglePause();
+}
+addEventListener("blur", () => lostKeyboard("You clicked outside the game, so it stopped hearing the keyboard."));
+document.addEventListener("visibilitychange", () => { if (document.hidden) lostKeyboard("The game was hidden (another tab or window)."); });
+$("resumeBtn").onclick = () => togglePause();
+function togglePause() {
+  if (!$("sDraw").classList.contains("on") && !$("sResult").classList.contains("on")) {
+    game.paused = !game.paused; $("pause").classList.toggle("on", game.paused); last = performance.now();
+    const recent = performance.now() - check.focusLostAt < 800;
+    $("pauseWhy").textContent = game.paused && recent ? "⚠️ " + check.focusWhy + " Press Keep playing to get it back." : "";
+    if (!game.paused) { check.focusLostAt = 0; window.focus(); if (document.activeElement) document.activeElement.blur(); }
+  }
+}
+
+const game = { on: false, paused: false };
+
+// 🎮 Controls (saved). Pick them on the title screen or in the pause menu.
+const ctl = { drive: "easy", aim: "help", autoShoot: false };
+try { Object.assign(ctl, JSON.parse(localStorage.getItem("sketch-strike-controls") || "{}")); } catch {}
+const CTL_OPTS = [
+  ["drive", "🚗 Driving", [["easy", "Easy", "goes where you press"], ["steer", "Steer", "W go · S back · A/D turn"]]],
+  ["aim", "🎯 Aiming", [["mouse", "Mouse", "exactly where you point"], ["help", "Mouse + help", "snaps to the monster near it"], ["auto", "Auto", "aims at the nearest monster"]]],
+  ["autoShoot", "🔫 Shooting", [[false, "Hold click", "shoots while you hold"], [true, "Auto-shoot", "never stops (F)"]]],
+];
+function renderControls() {
+  document.querySelectorAll(".ctlbox").forEach((box) => {
+    box.innerHTML = `<h3>🎮 Controls</h3>` + CTL_OPTS.map(([key, label, opts]) => `<div class="opt"><span>${label}</span><div class="chips">${
+      opts.map(([v, name, sub]) => `<button class="chip${ctl[key] === v ? " on" : ""}" data-k="${key}" data-v="${v}">${name}<small>${sub}</small></button>`).join("")}</div></div>`).join("");
+  });
+  const aim = { mouse: "🎯 Mouse aim", help: "🎯 Aim help", auto: "🎯 Auto-aim" }[ctl.aim];
+  $("ctlNow").textContent = `${ctl.drive === "easy" ? "🚗 Easy drive" : "🚗 Steer"} · ${aim} · 🔫 Auto-shoot ${ctl.autoShoot ? "ON" : "off"} (F)`;
+}
+function saveControls() { try { localStorage.setItem("sketch-strike-controls", JSON.stringify(ctl)); } catch {} }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".ctlbox .chip"); if (!b) return;
+  const k = b.dataset.k, v = b.dataset.v;
+  ctl[k] = k === "autoShoot" ? v === "true" : v;
+  saveControls(); renderControls();
+});
+renderControls();
+let tipT = 0;
+function tip(html, sec = 5) { $("tip").innerHTML = html; $("tip").style.opacity = 1; tipT = sec; }
+let P, G, V, enemies, bullets, foes, parts, texts, pickups, rocks, lakes, cam, last = 0, allies = [], rivalSprite = null;
+
+function equipGun() {
+  G = { ...typeInfo("gun", state.gun.type, state.gun.seed), type: state.gun.type, sprite: makeSprite(state.gun.strokes, 70, 3) };
+  G.cd = 0; G.spin = 0;
+  $("slotGun").innerHTML = ""; const g = makeSprite(state.gun.strokes, 30).img; g.style.height = "34px"; $("slotGun").append(g, `${G.emoji} ${state.gun.name || G.name}`);
+}
+// Paper texture: a tile of tiny fibres and specks, made once.
+const paperTile = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"), R = rng(4242);
+  g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1400; i++) { g.fillStyle = R() < .5 ? "rgba(120,100,60,.05)" : "rgba(255,255,255,.35)"; g.fillRect(R() * 256, R() * 256, 1 + R() * 2, 1 + R() * 2); }
+  g.strokeStyle = "rgba(140,120,80,.07)"; g.lineWidth = 1;
+  for (let i = 0; i < 60; i++) { const x = R() * 256, y = R() * 256, a = R() * TAU, l = 4 + R() * 12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 1) * l, y + Math.sin(a + 1) * l, x + Math.cos(a) * l * 1.5, y + Math.sin(a) * l * 1.5); g.stroke(); }
+  return c;
+})();
+let paperPat = null, doodles = [], stains = [];
+const DOODLES = ["star", "spiral", "heart", "smile", "arrow", "cloud", "zigzag", "sun", "tictac", "lightning"];
+function drawDoodle(d) {
+  ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.scale(d.s, d.s);
+  ctx.strokeStyle = d.color; ctx.lineWidth = 2.2 / d.s; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath();
+  switch (d.type) {
+    case "star": for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? 8 : 20; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } break;
+    case "spiral": for (let i = 0; i < 60; i++) { const a = i * .35, r = i * .38; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } break;
+    case "heart": ctx.moveTo(0, 14); ctx.bezierCurveTo(-26, -4, -12, -22, 0, -8); ctx.bezierCurveTo(12, -22, 26, -4, 0, 14); break;
+    case "smile": ctx.arc(0, 0, 18, 0, TAU); ctx.moveTo(-6, -5); ctx.arc(-6, -5, 1.5, 0, TAU); ctx.moveTo(8, -5); ctx.arc(6, -5, 1.5, 0, TAU); ctx.moveTo(10, 4); ctx.arc(0, 4, 10, 0, Math.PI); break;
+    case "arrow": ctx.moveTo(-22, 0); ctx.lineTo(20, 0); ctx.moveTo(10, -9); ctx.lineTo(20, 0); ctx.lineTo(10, 9); break;
+    case "cloud": ctx.arc(-12, 4, 9, Math.PI * .5, Math.PI * 1.5); ctx.arc(0, -4, 12, Math.PI, 0); ctx.arc(13, 4, 9, Math.PI * 1.5, Math.PI * .5); ctx.lineTo(-12, 13); break;
+    case "zigzag": for (let i = 0; i <= 8; i++) ctx.lineTo(-24 + i * 6, i % 2 ? -7 : 7); break;
+    case "sun": ctx.arc(0, 0, 9, 0, TAU); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); ctx.lineTo(Math.cos(a) * 21, Math.sin(a) * 21); } break;
+    case "tictac": for (const v of [-7, 7]) { ctx.moveTo(v, -20); ctx.lineTo(v, 20); ctx.moveTo(-20, v); ctx.lineTo(20, v); } ctx.moveTo(-10, -18); ctx.lineTo(-17, -11); ctx.moveTo(-17, -18); ctx.lineTo(-10, -11); ctx.moveTo(14, 14); ctx.arc(14, 14, 0.1, 0, TAU); break;
+    case "lightning": ctx.moveTo(4, -22); ctx.lineTo(-8, 2); ctx.lineTo(3, 2); ctx.lineTo(-5, 22); ctx.lineTo(10, -4); ctx.lineTo(-1, -4); ctx.closePath(); break;
+  }
+  ctx.stroke(); ctx.restore();
+}
+function buildArena() {
+  rocks = []; lakes = []; decor = [];
+  MAP = MAPS[game.mode === "chapter" ? CHAPTERS[chapPick].map : freeMap] || MAPS.notebook;
+  if (MAP !== MAPS.notebook) return buildMap();
+  const ink = ["rgba(47,111,214,.28)", "rgba(38,34,29,.2)", "rgba(224,72,60,.24)", "rgba(47,158,91,.24)", "rgba(142,68,201,.22)"];
+  doodles = Array.from({ length: 90 }, () => ({ x: rand(60, WORLD.w - 60), y: rand(60, WORLD.h - 60), type: DOODLES[Math.floor(rand(0, DOODLES.length))],
+    rot: rand(-.6, .6), s: rand(.8, 1.8), color: ink[Math.floor(rand(0, ink.length))] }));
+  stains = Array.from({ length: 3 }, () => ({ x: rand(300, WORLD.w - 300), y: rand(300, WORLD.h - 300), r: rand(70, 120) }));
+  for (let i = 0; i < 4; i++) lakes.push({ x: rand(400, WORLD.w - 400), y: rand(400, WORLD.h - 400), rx: rand(170, 300), ry: rand(110, 200), seed: rand(0, 99) });
+  for (let i = 0; i < 26; i++) {
+    const r = rand(26, 60), x = rand(100, WORLD.w - 100), y = rand(100, WORLD.h - 100);
+    if (Math.hypot(x - WORLD.w / 2, y - WORLD.h / 2) < 260 || inLake(x, y)) continue;
+    rocks.push({ x, y, r, seed: rand(0, 99) });
+  }
+}
+let decor = [];
+function buildMap() {
+  const M = MAP, cx = WORLD.w / 2, cy = WORLD.h / 2, near = (x, y, d) => Math.hypot(x - cx, y - cy) < d;
+  doodles = []; stains = [];
+  if (M.sea) {   // islands: water everywhere except some round islands (you start on the middle one)
+    lakes.push({ x: cx, y: cy, rx: 99999, ry: 99999, seed: 1, sea: true });
+    const isl = [{ x: cx, y: cy, r: 330 }];
+    for (let i = 0; i < 40 && isl.length < 9; i++) { const x = rand(300, WORLD.w - 300), y = rand(260, WORLD.h - 260), r = rand(170, 280); if (isl.every((o) => Math.hypot(o.x - x, o.y - y) > o.r + r + 120)) isl.push({ x, y, r }); }
+    M.islands = isl.map((o) => ({ ...o, seed: rand(0, 99) }));
+  }
+  for (let i = 0; i < (M.lakes || 0); i++) {
+    for (let t = 0; t < 20; t++) {
+      const k = M.lakeSize || 1, l = { x: rand(400, WORLD.w - 400), y: rand(350, WORLD.h - 350), rx: rand(170, 300) * k, ry: rand(110, 200) * k, seed: rand(0, 99) };
+      if (!near(l.x, l.y, 260 + l.rx)) { lakes.push(l); break; }
+    }
+  }
+  if (M.city) {   // a grid of roads; buildings sit in the blocks
+    for (let bx = 250; bx < WORLD.w - 150; bx += 500) for (let by = 250; by < WORLD.h - 150; by += 500) {
+      for (const [ox, oy] of [[-95, -95], [95, -95], [-95, 95], [95, 95]]) {
+        const x = bx + ox, y = by + oy;
+        if (near(x, y, 230) || Math.random() < .25) continue;
+        rocks.push({ x, y, r: rand(52, 68), seed: rand(0, 99), floors: 2 + Math.floor(rand(0, 4)) });
+      }
+    }
+  } else {
+    for (let i = 0; i < 400 && rocks.length < M.rocks; i++) {
+      const r = rand(26, 58), x = rand(100, WORLD.w - 100), y = rand(100, WORLD.h - 100);
+      if (near(x, y, 260) || rocks.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + 20)) continue;
+      if (M.sea ? !M.islands.some((o) => Math.hypot(o.x - x, o.y - y) < o.r - r) : lakes.some((l) => ((x - l.x) / (l.rx + r)) ** 2 + ((y - l.y) / (l.ry + r)) ** 2 < 1)) continue;
+      rocks.push({ x, y, r, seed: rand(0, 99) });
+    }
+  }
+  const n = M.space ? 260 : 120;
+  for (let i = 0; i < n; i++) decor.push({ x: rand(0, WORLD.w), y: rand(0, WORLD.h), s: rand(.5, 1.6), seed: rand(0, 99) });
+}
+const onRoad = (x, y) => { const m = (v) => Math.abs(((v - 250 + 250) % 500) - 250); return m(x) < 60 || m(y) < 60; };
+function inLake(x, y) {
+  if (MAP.sea) return !MAP.islands.some((o) => Math.hypot(o.x - x, o.y - y) < o.r); return lakes.some((l) => ((x - l.x) / l.rx) ** 2 + ((y - l.y) / l.ry) ** 2 < 1); }
+
+function startBattle() {
+  V = { ...typeInfo("vehicle", state.veh.type, state.veh.seed), type: state.veh.type, sprite: makeSprite(state.veh.strokes, 112, 3) };
+  equipGun();
+  $("slotVeh").innerHTML = ""; const v = makeSprite(state.veh.strokes, 34).img; v.style.height = "34px"; $("slotVeh").append(v, `${V.emoji} ${state.veh.name || V.name}`);
+  game.mode = mode; buildArena();
+  $("hud").classList.toggle("dark", !!MAP.dark); document.body.classList.toggle("darkmap", !!MAP.dark);
+  P = { x: WORLD.w / 2, y: WORLD.h / 2, vx: 0, vy: 0, ang: 0, aim: 0, hp: V.hp, max: V.hp, boostCd: 0, boostT: 0, armorT: 0, hurtT: 0, r: Math.max(26, Math.min(V.sprite.w, V.sprite.h) * .45) };
+  enemies = []; bullets = []; foes = []; parts = []; texts = []; pickups = []; allies = [];
+  cam = { x: P.x, y: P.y, shake: 0 };
+  Object.assign(game, { on: true, paused: false, wave: 0, score: 0, kills: 0, ink: 0, queue: [], spawnT: 0, breakT: 1.5, time: 0, mode, diff: mode === "chapter" ? chapPick * .12 : 0, lavaT: 0 });
+  $("overBig").textContent = "💥 Erased!"; $("overBig").classList.remove("win"); $("chapWinRow").hidden = true;
+  const r = activeReward();
+  game.team = r ? { minions: r.minions, people: r.people } : mode === "team" ? { minions: 3, people: 2 } : { minions: 0, people: 0 };
+  if (r) game.ink = Math.min(100, r.ink);
+  spawnTeam();
+  if (mode === "team") rivalSprite = makeRivalSprite();
+  if (r) setTimeout(() => game.on && banner(`🎁 ${codeOn}`, rewardText(r)), 300);
+  if (mode === "chapter") { const c = CHAPTERS[chapPick]; game.breakT = 3.2; setTimeout(() => game.on && banner(`📖 Chapter ${chapPick + 1}: ${c.title}`, c.story), 150); }
+  else if (MAP !== MAPS.notebook) setTimeout(() => game.on && !r && banner(`${MAP.emoji} ${MAP.name}`, MAP.desc), 150);
+  show(null); $("pause").classList.remove("on");
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  window.focus();
+  for (const k in keys) keys[k] = false; mouse.down = false;
+  tip(`${ctl.drive === "easy" ? "<kbd>W A S D</kbd> drive where you press" : "<kbd>W</kbd> go · <kbd>A</kbd>/<kbd>D</kbd> turn"} · ${ctl.aim === "auto" ? "aiming is automatic" : "🖱️ aim with the mouse"} · ${ctl.autoShoot ? "auto-shoot is ON" : "hold click to shoot, or <kbd>F</kbd> for auto-shoot"}<br><small><kbd>Esc</kbd> = pause + change controls</small>`, 7);
+  last = performance.now();
+}
+
+// ---------------------------------------------------------------- monsters
+const FOES = {
+  scribbler: { hp: 30, r: 26, speed: 90, dmg: 10, color: "#3a3631", score: 10, ink: 6 },
+  zippy:     { hp: 14, r: 17, speed: 175, dmg: 6, color: "#d23b30", score: 12, ink: 4 },
+  brute:     { hp: 150, r: 44, speed: 58, dmg: 22, color: "#1d1a17", score: 40, ink: 20 },
+  spitter:   { hp: 42, r: 25, speed: 70, dmg: 8, color: "#2f8f4e", score: 20, ink: 8, shoots: true },
+  eraser:    { hp: 900, r: 70, speed: 75, dmg: 26, color: "#f27ca5", score: 300, ink: 100, boss: true, label: "🩷 THE ERASER", says: "it wants to erase your drawings!" },
+  // 📖 chapter bosses
+  sandworm:  { hp: 1100, r: 72, speed: 95, dmg: 24, color: "#d9a54c", score: 350, ink: 100, boss: true, emoji: "🐛", label: "🐛 THE SANDWORM", says: "it charges out of the sand!" },
+  yeti:      { hp: 1300, r: 74, speed: 80, dmg: 28, color: "#e9f2ff", score: 400, ink: 100, boss: true, emoji: "🦍", label: "❄️ THE YETI", says: "big, white and very grumpy!" },
+  kraken:    { hp: 1500, r: 80, speed: 85, dmg: 26, color: "#a66bd6", score: 450, ink: 100, boss: true, emoji: "🐙", label: "🐙 THE KRAKEN", says: "arms everywhere!" },
+  lavaking:  { hp: 1800, r: 80, speed: 82, dmg: 32, color: "#ff6a2b", score: 500, ink: 100, boss: true, emoji: "👹", label: "🌋 THE LAVA KING", says: "hot hot HOT!" },
+  megaeraser:{ hp: 2600, r: 96, speed: 85, dmg: 34, color: "#ff4fa0", score: 1000, ink: 100, boss: true, label: "💖 THE MEGA ERASER", says: "the biggest eraser in the universe!" },
+  // 🔴 the red team
+  redMinion: { hp: 40, r: 15, speed: 205, dmg: 9, color: "#e0483c", score: 15, ink: 5, team: true, minion: true },
+  redPerson: { hp: 50, r: 13, speed: 150, dmg: 7, color: "#e0483c", score: 20, ink: 6, team: true, person: true, shoots: true, keep: 300, shotSpeed: 420, reload: [.9, 1.4] },
+  rival:     { hp: 420, r: 42, speed: 240, dmg: 20, color: "#c0392b", score: 150, ink: 40, team: true, rival: true, shoots: true, keep: 340, shotSpeed: 520, reload: [.45, .7] },
+};
+// ---------------------------------------------------------------- 🔵 your team (minions + people)
+function spawnTeam() {
+  const want = [...Array(game.team.minions).fill("minion"), ...Array(game.team.people).fill("person")];
+  const have = { minion: allies.filter((a) => a.kind === "minion").length, person: allies.filter((a) => a.kind === "person").length };
+  want.forEach((kind, i) => {
+    if (have[kind]-- > 0) return;   // still alive from last round
+    const a = rand(0, TAU), d = rand(60, 140);
+    allies.push(kind === "minion"
+      ? { kind, x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, hp: 45, max: 45, r: 15, speed: 230, vx: 0, vy: 0, cd: 0, flash: 0, seed: rand(0, 99), walk: 0 }
+      : { kind, x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, hp: 55, max: 55, r: 13, speed: 175, vx: 0, vy: 0, cd: rand(0, .5), flash: 0, seed: rand(0, 99), walk: 0, aim: 0 });
+    puff(allies.at(-1).x, allies.at(-1).y, "#2f6fd6", 6);
+  });
+}
+function hurtAlly(a, n) {
+  a.hp -= n; a.flash = .12;
+  if (a.hp <= 0 && !a.dead) { a.dead = true; puff(a.x, a.y, "#2f6fd6", 10); texts.push({ x: a.x, y: a.y - 20, text: "💔", t: 0 }); }
+}
+function updateAllies(dt) {
+  allies.forEach((a, i) => {
+    let t = null, best = a.kind === "minion" ? 460 : 580;
+    for (const e of enemies) { const d = Math.hypot(e.x - a.x, e.y - a.y); if (d < best) { best = d; t = e; } }
+    a.target = t;
+    const slot = (i / Math.max(1, allies.length)) * TAU + game.time * .3, ring = a.kind === "minion" ? 85 : 135;
+    const chase = a.kind === "minion" && t;
+    const gx = chase ? t.x : P.x + Math.cos(slot) * ring, gy = chase ? t.y : P.y + Math.sin(slot) * ring;
+    const dx = gx - a.x, dy = gy - a.y, d = Math.hypot(dx, dy) || 1;
+    let sp = a.speed;
+    if (!chase) sp = d < 14 ? 0 : Math.min(a.speed * 1.7, a.speed * d / 70);   // catch up when left behind
+    a.vx += (dx / d * sp - a.vx) * Math.min(1, dt * 6); a.vy += (dy / d * sp - a.vy) * Math.min(1, dt * 6);
+    a.x = clamp(a.x + a.vx * dt, 20, WORLD.w - 20); a.y = clamp(a.y + a.vy * dt, 20, WORLD.h - 20);
+    a.walk += Math.hypot(a.vx, a.vy) * dt * .09; a.cd -= dt; a.flash -= dt;
+    if (!t) return;
+    const tx = t.x - a.x, ty = t.y - a.y, td = Math.hypot(tx, ty) || 1;
+    if (a.kind === "minion") {
+      if (td < a.r + t.r + 5 && a.cd <= 0) { a.cd = .5; hurt(t, 12 * (1 + game.wave * .08), tx / td * 140, ty / td * 140); }
+    } else {
+      a.aim = Math.atan2(ty, tx);
+      if (a.cd <= 0) {
+        a.cd = .6; const sp2 = 780;
+        bullets.push({ x: a.x + Math.cos(a.aim) * 14, y: a.y - 12 + Math.sin(a.aim) * 14, vx: Math.cos(a.aim) * sp2, vy: Math.sin(a.aim) * sp2,
+          dmg: 9 * (1 + game.wave * .07), life: .8, pierce: 0, kind: "ally", hit: new Set() });
+      }
+    }
+  });
+  allies = allies.filter((a) => !a.dead);
+}
+
+// ---------------------------------------------------------------- 🔴 the red team (Team Battle)
+const DEFAULT_RIVAL = [   // a plain tank, used when you haven't saved any vehicles yet
+  { color: "#26221d", size: 7, brush: "marker", seed: 1, pts: [[160, 300], [720, 300], [720, 390], [160, 390], [160, 300]] },
+  { color: "#26221d", size: 7, brush: "marker", seed: 2, pts: [[300, 220], [560, 220], [560, 300], [300, 300], [300, 220]] },
+  { color: "#26221d", size: 7, brush: "marker", seed: 3, pts: [[560, 250], [820, 250]] },
+  ...[220, 340, 470, 600].map((x, i) => ({ color: "#26221d", size: 7, brush: "marker", seed: 4 + i, pts: Array.from({ length: 25 }, (_, j) => [x + Math.cos(j / 24 * TAU) * 28, 345 + Math.sin(j / 24 * TAU) * 28]) })),
+];
+function makeRivalSprite() {   // one of YOUR saved vehicles, painted red
+  const saved = loadGallery().filter((d) => d.kind === "vehicle");
+  const pickd = saved.length ? saved[Math.floor(Math.random() * saved.length)].items : DEFAULT_RIVAL;
+  const red = pickd.map((it) => (it.kind === "fill" ? { ...it, color: "#f5b7b1" } : it.kind ? it : { ...it, color: it.color === "#ffffff" ? "#ffd6d2" : "#c0392b", brush: it.brush === "rainbow" ? "marker" : it.brush }));
+  return makeSprite(red, 104, 3);
+}
+function nextRound() {
+  const w = ++game.wave, q = ["rival"];
+  for (let i = 0; i < 2 + w; i++) q.push("redMinion");
+  for (let i = 0; i < 1 + Math.floor(w / 2); i++) q.push("redPerson");
+  if (w >= 3) for (let i = 0; i < Math.floor((w - 1) / 2); i++) q.push("rival");
+  game.queue = q; game.spawnT = .3; game.teamAngle = rand(0, TAU);
+  spawnTeam();   // your fallen helpers come back each round
+  banner(`⚔️ Round ${w}`, `🔵 you + ${allies.length} vs 🔴 ${q.length}`);
+  if (w > 1) P.hp = Math.min(P.max, P.hp + P.max * .3);
+}
+function nextWave() {
+  if (game.mode === "team") return nextRound();
+  const ch = game.mode === "chapter" && CHAPTERS[chapPick];
+  if (ch && game.wave >= ch.waves) return chapterWin();
+  const w = ++game.wave, q = [];
+  for (let i = 0; i < 4 + w * 2; i++) q.push("scribbler");
+  if (w >= 2) for (let i = 0; i < w; i++) q.push("zippy");
+  if (w >= 3) for (let i = 0; i < Math.floor(w / 2); i++) q.push("brute");
+  if (w >= 4) for (let i = 0; i < Math.floor(w / 2); i++) q.push("spitter");
+  q.sort(() => Math.random() - .5);
+  const bossWave = ch ? w === ch.waves && ch.boss : w % 5 === 0, boss = ch ? ch.boss : "eraser";
+  if (bossWave) for (let i = 0; i < (ch ? 1 : w / 5); i++) q.push(boss);
+  game.queue = q; game.spawnT = .5;
+  const B = FOES[boss];
+  banner(bossWave ? `${B.label}: Wave ${w}${ch ? "/" + ch.waves : ""}` : `Wave ${w}${ch ? "/" + ch.waves : ""}`, bossWave ? B.says : ch && w === ch.waves ? "last wave!" : `${q.length} scribble monsters`);
+  if (w > 1) P.hp = Math.min(P.max, P.hp + P.max * .25);
+}
+function spawn(type) {
+  const F = FOES[type], a = F.team && game.teamAngle !== undefined ? game.teamAngle + rand(-.35, .35) : rand(0, TAU), d = Math.max(VW, VH) * .6 + 80 + (F.team ? rand(0, 140) : 0);
+  const hpMul = (1 + (game.wave - 1) * .13) * (1 + (game.diff || 0));
+  enemies.push({ type, ...F, x: clamp(P.x + Math.cos(a) * d, 30, WORLD.w - 30), y: clamp(P.y + Math.sin(a) * d, 30, WORLD.h - 30),
+    hp: F.hp * hpMul, max: F.hp * hpMul, vx: 0, vy: 0, seed: rand(0, 99), hitCd: 0, ramCd: 0, cd: rand(1, 2.5), flash: 0, charge: 0, chargeCd: 3 });
+}
+
+// ---------------------------------------------------------------- shooting
+function muzzle() {
+  const m = G.sprite.muzzle, flip = Math.cos(P.aim) < 0 ? -1 : 1, c = Math.cos(P.aim), s = Math.sin(P.aim), my = m.y * flip;
+  return { x: P.x + c * m.x - s * my, y: P.y + s * m.x + c * my };
+}
+function fire(dt) {
+  const mul = V.gunMul || 1;
+  if (G.kind === "laser") {
+    const m = muzzle(), c = Math.cos(P.aim), s = Math.sin(P.aim);
+    G.beam = { x: m.x, y: m.y, len: G.range };
+    for (const e of enemies) {
+      const t = (e.x - m.x) * c + (e.y - m.y) * s;
+      if (t < 0 || t > G.range) continue;
+      if (Math.abs(-(e.x - m.x) * s + (e.y - m.y) * c) < e.r + 8) hurt(e, G.dps * mul * dt, c * 40 * dt, s * 40 * dt, true);
+    }
+    if (Math.random() < .5) puff(m.x + c * rand(0, 300), m.y + s * rand(0, 300), "#6fd3ff", 1);
+    return;
+  }
+  if (G.spin) G.spin = Math.min(1, G.spin + dt * 1.2);
+  G.cd -= dt;
+  const rate = (G.spin ? G.rate * (.2 + .8 * G.spin) : G.rate) * (pow("rapid") ? 3 : 1);
+  while (G.cd <= 0) {
+    G.cd += 1 / rate;
+    const m = muzzle();
+    for (let i = 0; i < (G.count || 1); i++) {
+      const a = P.aim + rand(-G.spread, G.spread) / 2, sp = G.speed * rand(.92, 1.08);
+      const b = { x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: G.dmg * mul, life: G.range / G.speed, pierce: G.pierce || 0, kind: G.kind || "bullet", hit: new Set() };
+      if (G.kind === "grenade") {
+        const w = screenToWorld(mouse.x, mouse.y), d = clamp(Math.hypot(w.x - m.x, w.y - m.y), 60, G.range);
+        b.life = d / sp; b.total = b.life;
+      }
+      if (G.kind === "flame") b.life *= rand(.6, 1.1);
+      bullets.push(b);
+    }
+    if (G.kind !== "flame" && G.kind !== "water") { cam.shake = Math.max(cam.shake, G.dmg > 40 ? 7 : 2); puff(m.x, m.y, "#f6c445", 3); G.flashT = .06; G.kickT = Math.min(.2, .05 + G.dmg / 600); }
+  }
+}
+function explode(x, y, radius, dmg) {
+  for (const e of enemies) {
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < radius + e.r) { const k = 1 - .5 * d / (radius + e.r); hurt(e, dmg * k, (e.x - x) / (d || 1) * 260, (e.y - y) / (d || 1) * 260); }
+  }
+  for (let i = 0; i < 26; i++) { const a = rand(0, TAU), s = rand(60, 320); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(.3, .7), t: 0, color: i % 3 ? "#f08a24" : "#26221d", size: rand(3, 8) }); }
+  parts.push({ x, y, vx: 0, vy: 0, life: .35, t: 0, ring: radius });
+  cam.shake = Math.max(cam.shake, 12);
+}
+function hurt(e, dmg, kx = 0, ky = 0, quiet = false) {
+  if (pow("onehit")) dmg = Math.max(dmg, e.hp + 1);
+  e.hp -= dmg; e.flash = .1;
+  const heavy = e.boss ? .15 : e.type === "brute" ? .4 : 1;
+  e.vx += kx * heavy; e.vy += ky * heavy;
+  if (!quiet || Math.random() < .08) texts.push({ x: e.x + rand(-10, 10), y: e.y - e.r, text: Math.max(1, Math.round(quiet ? dmg * 12 : dmg)), t: 0 });
+  if (e.hp <= 0 && !e.dead) kill(e);
+}
+function kill(e) {
+  e.dead = true; game.kills++;
+  game.score += Math.round(e.score * (V.scoreMul || 1) * (1 + game.wave * .1));
+  for (let i = 0; i < (e.boss ? 40 : 12); i++) { const a = rand(0, TAU), s = rand(40, 260); parts.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(.3, .8), t: 0, color: e.color, size: rand(2, 5), line: true, a }); }
+  if (e.boss || Math.random() < .65) pickups.push({ x: e.x, y: e.y, v: e.ink, t: 0 });
+  if (e.boss) { banner(`${e.label || "🩷 THE ERASER"} IS DOWN!`, `+${e.score}`); cam.shake = 20; }
+  if (e.rival) { banner("🔴 RIVAL DOWN!", "+150"); cam.shake = 14; }
+}
+function puff(x, y, color, n) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: rand(-60, 60), vy: rand(-60, 60), life: rand(.15, .35), t: 0, color, size: rand(2, 4) }); }
+
+function useBoost() {
+  if (P.boostCd > 0) return;
+  if (V.ability === "armor") { P.armorT = 3.5; P.boostCd = 8; banner("🛡️ ARMOR UP", ""); return; }
+  P.boostT = V.type === "rocketship" ? 1.6 : 1.1; P.boostCd = 6;
+  for (let i = 0; i < 14; i++) puff(P.x, P.y, "#9aa", 1);
+}
+
+function damagePlayer(n) {
+  if (P.boostT > 0 || pow("god")) return;
+  let m = 1 - (V.armor || 0);
+  if (P.armorT > 0) m *= .2;
+  if (V.dive && inLake(P.x, P.y)) m *= .5;
+  P.hp -= n * m; P.hurtT = .25; cam.shake = Math.max(cam.shake, 6);
+  if (P.hp <= 0) gameOver();
+}
+function gameOver() {
+  game.on = false;
+  let best = 0; try { best = +localStorage.getItem("sketch-strike-best") || 0; } catch {}
+  const isBest = game.score > best;
+  if (isBest) try { localStorage.setItem("sketch-strike-best", game.score); } catch {}
+  $("overTxt").innerHTML = `Score <b>${game.score}</b> · ${game.mode === "team" ? "Round" : "Wave"} ${game.wave} · ${game.kills} ${game.mode === "team" ? "red team knocked out" : "monsters"}${isBest ? "<br>🏆 NEW BEST!" : `<br>Best: ${best}`}`;
+  setTimeout(() => show("sOver"), 700);
+}
+
+let bannerT = 0;
+function banner(big, small) { $("banner").innerHTML = `${esc(big)}${small ? `<small>${esc(small)}</small>` : ""}`; $("banner").classList.add("on"); bannerT = 2.2; }
+
+function screenToWorld(x, y) { return { x: x - VW / 2 + cam.x, y: y - VH / 2 + cam.y }; }
+
+// ---------------------------------------------------------------- update
+function update(dt) {
+  game.time += dt;
+  if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.remove("on");
+
+  // waves
+  if (!game.queue.length && !enemies.length) {
+    if ((game.breakT -= dt) <= 0) { nextWave(); game.breakT = 3; }
+  } else if (game.queue.length && (game.spawnT -= dt) <= 0) {
+    spawn(game.queue.shift()); game.spawnT = game.mode === "team" ? .12 : Math.max(.18, .7 - game.wave * .04);
+  }
+
+  // driving
+  const R = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const D = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  const pool = inLake(P.x, P.y), wet = pool && MAP.lake === "water", icy = pool && MAP.lake === "ice", hot = pool && MAP.lake === "lava" && !V.fly;
+  if (hot) { game.lavaT -= dt; damagePlayer(22 * dt); if (game.lavaT <= 0) { game.lavaT = .15; puff(P.x + rand(-20, 20), P.y + rand(-20, 20), "#ff6a2b", 2); } if (Math.random() < dt * 1.5) tip("🔥 Lava burns! Get out!", 1.2); }
+  let top = V.speed * (P.boostT > 0 ? 1.8 : 1) * (pow("speed") ? 1.7 : 1);
+  if (pow("ink")) game.ink = 100;
+  if (!V.fly) top *= V.water ? (wet ? 1.3 : .7) : wet ? .65 : 1;
+  if (!V.fly && !wet && MAP.ground) top *= MAP.ground;
+  if (!V.fly && MAP.city && rocks.length && onRoad(P.x, P.y)) top *= 1.12;
+  let tx = 0, ty = 0, pressing = false;
+  if (ctl.drive === "steer") {
+    // W/S = gas/reverse in the direction it faces, A/D = turn
+    const steer = clamp(V.turn * .55, 2.2, 4) * (D > 0 ? -1 : 1);
+    P.ang += R * steer * dt * (V.fly || D || Math.hypot(P.vx, P.vy) > 30 ? 1 : .5);
+    const gas = D < 0 ? 1 : D > 0 ? -.6 : 0;
+    pressing = gas !== 0;
+    tx = Math.cos(P.ang) * top * gas; ty = Math.sin(P.ang) * top * gas;
+  } else {
+    let ix = R, iy = D; const il = Math.hypot(ix, iy);
+    if (il) {
+      ix /= il; iy /= il; pressing = true;
+      if (V.type === "train") {   // a train still swings round slowly
+        const want = Math.atan2(iy, ix), d = ((want - P.ang + Math.PI * 3) % TAU) - Math.PI, an = P.ang + clamp(d, -3 * dt, 3 * dt);
+        ix = Math.cos(an); iy = Math.sin(an);
+      }
+    }
+    tx = ix * top; ty = iy * top;
+  }
+  if (V.fly && V.minSpeed && !pressing) { const min = top * V.minSpeed; tx = Math.cos(P.ang) * min; ty = Math.sin(P.ang) * min; }
+  // grip: speed up fast and stop fast (no ice skating); turning around brakes hardest
+  const against = P.vx * tx + P.vy * ty < 0;
+  const rate = !pressing ? 7 : against ? 11 : Math.max(4.5, V.accel * 1.6);
+  const k = 1 - Math.exp(-rate * (icy && !V.fly ? .16 : 1) * (MAP.slide || 1) * dt);
+  P.vx += (tx - P.vx) * k; P.vy += (ty - P.vy) * k;
+  P.x = clamp(P.x + P.vx * dt, 40, WORLD.w - 40); P.y = clamp(P.y + P.vy * dt, 40, WORLD.h - 40);
+  if (P.x <= 40 || P.x >= WORLD.w - 40) P.vx = 0;
+  if (P.y <= 40 || P.y >= WORLD.h - 40) P.vy = 0;
+  const spd = Math.hypot(P.vx, P.vy);
+  if (ctl.drive !== "steer" && spd > 25) {   // face where you're going, quickly
+    const want = Math.atan2(P.vy, P.vx), d = ((want - P.ang + Math.PI * 3) % TAU) - Math.PI, turn = Math.max(7, V.turn * 2.5);
+    P.ang += clamp(d, -turn * dt, turn * dt);
+  }
+  if (!V.fly) for (const r of rocks) {
+    const dx = P.x - r.x, dy = P.y - r.y, d = Math.hypot(dx, dy), m = r.r + P.r * .6;
+    if (d < m && d > 0) { P.x = r.x + dx / d * m; P.y = r.y + dy / d * m; const dot = (P.vx * dx + P.vy * dy) / d; if (dot < 0) { P.vx -= dx / d * dot * 1.3; P.vy -= dy / d * dot * 1.3; } }
+  }
+  if (V.regen && spd > 40) P.hp = Math.min(P.max, P.hp + V.regen * dt);
+  P.boostT -= dt; P.boostCd -= dt; P.armorT -= dt; P.hurtT -= dt;
+  if (P.boostT > 0 && Math.random() < .7) puff(P.x - Math.cos(P.ang) * P.r, P.y - Math.sin(P.ang) * P.r, "#f6c445", 1);
+
+  // aiming + shooting
+  const w = screenToWorld(mouse.x, mouse.y);
+  let target = null;
+  if (ctl.aim === "auto") {
+    let best = 750;
+    for (const e of enemies) { const d = Math.hypot(e.x - P.x, e.y - P.y) - e.r; if (d < best) { best = d; target = e; } }
+  } else if (ctl.aim === "help") {
+    let best = 1e9;
+    for (const e of enemies) { const d = Math.hypot(e.x - w.x, e.y - w.y); if (d < e.r + 70 && d < best) { best = d; target = e; } }
+  }
+  P.target = target;
+  if (target) {   // aim where it WILL be when the shot gets there
+    const d = Math.hypot(target.x - P.x, target.y - P.y), t = G.kind === "laser" ? 0 : Math.min(1, d / (G.speed || 900));
+    P.aim = Math.atan2(target.y + (target.mvy || 0) * t - P.y, target.x + (target.mvx || 0) * t - P.x);
+  } else if (ctl.aim !== "auto" || mouse.moved) P.aim = Math.atan2(w.y - P.y, w.x - P.x);
+  G.beam = null; G.flashT = (G.flashT || 0) - dt; G.kickT = Math.max(0, (G.kickT || 0) - dt * .9);
+  const shooting = mouse.down || (ctl.autoShoot && (ctl.aim !== "auto" || target));
+  if (shooting) fire(dt); else { if (G.spin) G.spin = Math.max(0, G.spin - dt * 2); G.cd = Math.max(0, G.cd); }
+
+  // bullets
+  for (const b of bullets) {
+    b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.kind === "flame") { b.vx *= 1 - dt * 1.5; b.vy *= 1 - dt * 1.5; }
+    if (b.kind === "grenade") { if (b.life <= 0) { explode(b.x, b.y, G.splash, b.dmg); b.gone = true; } continue; }
+    if (!V.fly || b.kind === "rocket") for (const r of rocks) if (Math.hypot(b.x - r.x, b.y - r.y) < r.r) { if (b.kind === "rocket") explode(b.x, b.y, G.splash, b.dmg); else puff(b.x, b.y, "#999", 2); b.gone = true; break; }
+    if (b.gone) continue;
+    for (const e of enemies) {
+      if (e.dead || b.hit.has(e) || Math.hypot(e.x - b.x, e.y - b.y) > e.r + (b.kind === "ball" ? 10 : 4)) continue;
+      if (b.kind === "rocket") { explode(b.x, b.y, G.splash, b.dmg); b.gone = true; break; }
+      const sp = Math.hypot(b.vx, b.vy) || 1, kb = G.knock || (b.kind === "flame" ? 0 : 60);
+      hurt(e, b.dmg, b.vx / sp * kb, b.vy / sp * kb, b.kind === "flame");
+      b.hit.add(e);
+      if (b.pierce-- <= 0) { b.gone = true; break; }
+    }
+    if (b.life <= 0 && b.kind === "rocket" && !b.gone) explode(b.x, b.y, G.splash * .7, b.dmg * .7);
+  }
+  bullets = bullets.filter((b) => !b.gone && b.life > 0);
+
+  // monsters
+  for (const e of enemies) {
+    const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+    let tgt = null, gd = d;
+    for (const a of allies) { const q = Math.hypot(a.x - e.x, a.y - e.y); if (q < gd) { gd = q; tgt = a; } }
+    const gx = tgt ? tgt.x - e.x : dx, gy = tgt ? tgt.y - e.y : dy; gd = gd || 1;
+    let sp = e.speed, tx = gx / gd, ty = gy / gd;
+    if (e.shoots) {
+      const keep = e.keep || 260;
+      if (gd < keep) { tx = -tx; ty = -ty; sp *= .7; } else if (gd < keep + 80) sp *= .15;
+      if (e.rival && gd >= keep) { tx += -ty * .6; ty += tx * .3; }   // the rival circles you
+      if ((e.cd -= dt) <= 0 && gd < 700) {
+        e.cd = e.reload ? rand(...e.reload) : rand(1.6, 2.4);
+        const a = Math.atan2(gy, gx) + rand(-.06, .06), v = e.shotSpeed || 270;
+        foes.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 2.2, dmg: e.dmg, red: !!e.team });
+      }
+    }
+    if (tgt && gd < e.r + tgt.r && e.hitCd <= 0 && !e.shoots) { e.hitCd = .6; hurtAlly(tgt, e.dmg); }
+    if (e.boss) {
+      e.chargeCd -= dt;
+      if (e.chargeCd <= 0 && !e.charge) { e.charge = .9; e.cdir = Math.atan2(dy, dx); }
+      if (e.charge > 0) { e.charge -= dt; tx = Math.cos(e.cdir); ty = Math.sin(e.cdir); sp *= 4.2; if (e.charge <= 0) { e.charge = 0; e.chargeCd = rand(2.5, 4); } }
+    }
+    e.vx *= 1 - Math.min(1, dt * 5); e.vy *= 1 - Math.min(1, dt * 5);
+    e.mvx = tx * sp + e.vx; e.mvy = ty * sp + e.vy;
+    e.x += e.mvx * dt; e.y += e.mvy * dt;
+    if (e.rival && Math.hypot(e.mvx, e.mvy) > 20) { const want = Math.atan2(e.mvy, e.mvx), dd = ((want - (e.ang || 0) + Math.PI * 3) % TAU) - Math.PI; e.ang = (e.ang || 0) + clamp(dd, -5 * dt, 5 * dt); }
+    e.x = clamp(e.x, 20, WORLD.w - 20); e.y = clamp(e.y, 20, WORLD.h - 20);
+    e.hitCd -= dt; e.ramCd -= dt; e.flash -= dt;
+    if (d < e.r + P.r) {
+      const fast = spd / V.speed;
+      if (e.ramCd <= 0 && (fast > .35 || P.boostT > 0)) {
+        e.ramCd = .45; hurt(e, V.ram * fast * (P.boostT > 0 ? 2 : 1) * (1 + game.wave * .05), dx / d * -320, dy / d * -320);
+      }
+      if (e.hitCd <= 0) { e.hitCd = .6; damagePlayer(e.dmg); }
+      const push = (e.r + P.r - d) / 2; e.x -= dx / d * push; e.y -= dy / d * push;
+    }
+  }
+  for (let i = 0; i < enemies.length; i++) for (let j = i + 1; j < enemies.length; j++) {   // monsters don't stack up
+    const a = enemies[i], b = enemies[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r;
+    if (d < m && d > 0) { const p = (m - d) / 2; a.x -= dx / d * p; a.y -= dy / d * p; b.x += dx / d * p; b.y += dy / d * p; }
+  }
+  enemies = enemies.filter((e) => !e.dead);
+
+  for (const f of foes) {
+    f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt;
+    if (Math.hypot(f.x - P.x, f.y - P.y) < P.r + 8) { damagePlayer(f.dmg); f.life = 0; puff(f.x, f.y, f.red ? "#e0483c" : "#2f8f4e", 5); continue; }
+    for (const a of allies) if (Math.hypot(f.x - a.x, f.y - a.y) < a.r + 6) { hurtAlly(a, f.dmg); f.life = 0; puff(f.x, f.y, f.red ? "#e0483c" : "#2f8f4e", 4); break; }
+  }
+  foes = foes.filter((f) => f.life > 0);
+
+  updateAllies(dt);
+
+  // ink
+  for (const p of pickups) {
+    p.t += dt;
+    const d = Math.hypot(P.x - p.x, P.y - p.y);
+    if (d < 170) { p.x += (P.x - p.x) / d * 420 * dt; p.y += (P.y - p.y) / d * 420 * dt; }
+    if (d < P.r + 10) { p.got = true; game.ink = Math.min(100, game.ink + p.v); }
+  }
+  pickups = pickups.filter((p) => !p.got && p.t < 20);
+
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; }
+  parts = parts.filter((p) => p.t < p.life);
+  for (const t of texts) t.t += dt;
+  texts = texts.filter((t) => t.t < .7);
+
+  let lx = 0, ly = 0;
+  if (ctl.aim === "auto") { lx = P.vx * .25; ly = P.vy * .25; }
+  else { lx = (mouse.x - VW / 2) * .22; ly = (mouse.y - VH / 2) * .22; }
+  const ll = Math.hypot(lx, ly); if (ll > 150) { lx *= 150 / ll; ly *= 150 / ll; }
+  cam.x += (P.x + lx - cam.x) * Math.min(1, dt * 5); cam.y += (P.y + ly - cam.y) * Math.min(1, dt * 5);
+  if (tipT > 0 && (tipT -= dt) <= 0) $("tip").style.opacity = 0;
+  cam.shake *= Math.pow(.02, dt);
+}
+
+// ---------------------------------------------------------------- drawing the maps
+function drawGround(wx0, wy0, wx1, wy1) {
+  const M = MAP;
+  if (M.space) { ctx.fillStyle = "#0b0f26"; ctx.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0); }
+  else if (M.tint) { ctx.fillStyle = M.tint; ctx.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0); }
+  if (M.sea) {   // the sea, then the islands on top
+    ctx.fillStyle = "#9fd0f3"; ctx.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
+    ctx.strokeStyle = "#6fb0e6"; ctx.lineWidth = 2;
+    for (let y = Math.floor(wy0 / 70) * 70; y < wy1; y += 70) { ctx.beginPath(); for (let x = wx0; x <= wx1; x += 20) { const py = y + Math.sin(x / 40 + game.time * 2 + y) * 5; x === wx0 ? ctx.moveTo(x, py) : ctx.lineTo(x, py); } ctx.stroke(); }
+    for (const o of M.islands) {
+      if (o.x + o.r + 30 < wx0 || o.x - o.r - 30 > wx1 || o.y + o.r + 30 < wy0 || o.y - o.r - 30 > wy1) continue;
+      wobblyBlob(o.x, o.y, o.r + 22, o.seed, 20, .05); ctx.fillStyle = "#e8d7a0"; ctx.fill();
+      wobblyBlob(o.x, o.y, o.r, o.seed, 20, .05); ctx.fillStyle = "#a9d98a"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#5a8a3a"; ctx.stroke();
+    }
+  }
+  if (M.city) {   // roads
+    ctx.fillStyle = "#8d929b";
+    for (let v = 0; v < WORLD.w + 500; v += 500) { ctx.fillRect(v - 60, wy0, 120, wy1 - wy0); }
+    for (let v = 0; v < WORLD.h + 500; v += 500) { ctx.fillRect(wx0, v - 60, wx1 - wx0, 120); }
+    ctx.strokeStyle = "#f4e27a"; ctx.lineWidth = 4; ctx.setLineDash([28, 26]); ctx.beginPath();
+    for (let v = 0; v < WORLD.w + 500; v += 500) { ctx.moveTo(v, wy0); ctx.lineTo(v, wy1); }
+    for (let v = 0; v < WORLD.h + 500; v += 500) { ctx.moveTo(wx0, v); ctx.lineTo(wx1, v); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const d of decor) {
+    if (d.x < wx0 - 30 || d.x > wx1 + 30 || d.y < wy0 - 30 || d.y > wy1 + 30) continue;
+    ctx.lineCap = "round";
+    if (M.space) { ctx.fillStyle = d.seed > 90 ? "#ffe680" : "#fff"; ctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(game.time * (1 + d.seed % 3) + d.seed)); ctx.beginPath(); ctx.arc(d.x, d.y, d.s * 1.6, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    else if (M.rock === "cactus") { ctx.strokeStyle = "rgba(150,100,40,.35)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(d.x, d.y + 40 * d.s, 50 * d.s, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke(); }
+    else if (M.rock === "pine") { ctx.strokeStyle = "rgba(120,160,210,.55)"; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; ctx.moveTo(d.x - Math.cos(a) * 6 * d.s, d.y - Math.sin(a) * 6 * d.s); ctx.lineTo(d.x + Math.cos(a) * 6 * d.s, d.y + Math.sin(a) * 6 * d.s); } ctx.stroke(); }
+    else if (M.lake === "lava") { ctx.strokeStyle = "rgba(255,110,40,.45)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 14 * d.s, d.y + 9 * d.s); ctx.lineTo(d.x + 10 * d.s, d.y + 24 * d.s); ctx.stroke(); }
+    else if (M.city) { if (!onRoad(d.x, d.y)) { ctx.fillStyle = "rgba(90,150,70,.35)"; ctx.beginPath(); ctx.arc(d.x, d.y, 9 * d.s, 0, TAU); ctx.fill(); } }
+    else if (M.sea) { if (!inLake(d.x, d.y)) { ctx.strokeStyle = "rgba(70,120,50,.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(d.x - 5, d.y); ctx.lineTo(d.x - 2, d.y - 9); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 1, d.y - 11); ctx.moveTo(d.x + 5, d.y); ctx.lineTo(d.x + 4, d.y - 8); ctx.stroke(); } }
+  }
+}
+function drawPools(x0, y0, x1, y1) {
+  for (const l of lakes) {
+    if (l.sea || l.x + l.rx < x0 || l.x - l.rx > x1 || l.y + l.ry < y0 || l.y - l.ry > y1) continue;
+    ctx.save(); ctx.translate(l.x, l.y); ctx.scale(l.rx / 100, l.ry / 100); wobblyBlob(0, 0, 100, l.seed, 22, .05);
+    if (MAP.lake === "ice") { ctx.fillStyle = "#dff1ff"; ctx.fill(); ctx.lineWidth = 3 * 100 / l.rx; ctx.strokeStyle = "#7fb3e6"; ctx.stroke(); }
+    else { ctx.fillStyle = "#ff6a2b"; ctx.fill(); ctx.lineWidth = 4 * 100 / l.rx; ctx.strokeStyle = "#7a1d0c"; ctx.stroke(); }
+    ctx.restore();
+    if (MAP.lake === "ice") {   // shine lines
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath();
+      ctx.moveTo(l.x - l.rx * .4, l.y - l.ry * .2); ctx.lineTo(l.x - l.rx * .1, l.y - l.ry * .45); ctx.moveTo(l.x, l.y + l.ry * .2); ctx.lineTo(l.x + l.rx * .3, l.y - l.ry * .1); ctx.stroke();
+    } else {   // lava bubbles
+      for (let i = 0; i < 5; i++) {
+        const t = (game.time * .7 + i * .37 + l.seed) % 1, bx = l.x + Math.sin(i * 7 + l.seed) * l.rx * .55, by = l.y + Math.cos(i * 5 + l.seed) * l.ry * .5;
+        ctx.fillStyle = `rgba(255,214,90,${1 - t})`; ctx.beginPath(); ctx.arc(bx, by, 3 + t * 10, 0, TAU); ctx.fill();
+      }
+    }
+  }
+}
+function drawObstacle(r) {
+  const k = MAP.rock, x = r.x, y = r.y, R = r.r;
+  ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = "#26221d";
+  ctx.fillStyle = "rgba(0,0,0,.13)"; ctx.beginPath(); ctx.ellipse(x + 5, y + R * .75, R * .8, R * .25, 0, 0, TAU); ctx.fill();
+  if (k === "cactus") {
+    ctx.fillStyle = "#4fae5a";
+    ctx.beginPath(); ctx.roundRect(x - R * .28, y - R, R * .56, R * 1.8, R * .28); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(x - R * .8, y - R * .5, R * .32, R * .7, R * .16); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(x + R * .48, y - R * .75, R * .32, R * .7, R * .16); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - R * .5, y); ctx.lineTo(x - R * .3, y); ctx.moveTo(x + R * .5, y - R * .2); ctx.lineTo(x + R * .3, y - R * .2); ctx.stroke();
+  } else if (k === "pine") {
+    ctx.fillStyle = "#7a5230"; ctx.fillRect(x - R * .12, y + R * .3, R * .24, R * .5); ctx.strokeRect(x - R * .12, y + R * .3, R * .24, R * .5);
+    for (let i = 0; i < 3; i++) {
+      const top = y - R * 1.1 + i * R * .42, w = R * (.55 + i * .25);
+      ctx.fillStyle = "#2f7d4a"; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + w, top + R * .65); ctx.lineTo(x - w, top + R * .65); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - w * .35, top + R * .25); ctx.lineTo(x, top + R * .05); ctx.lineTo(x + w * .35, top + R * .25); ctx.stroke(); ctx.strokeStyle = "#26221d"; ctx.lineWidth = 3;
+    }
+  } else if (k === "building") {
+    const w = R * 1.5, rr2 = rng(Math.floor(r.seed * 100));
+    ctx.fillStyle = ["#e8d9c4", "#c9d6e6", "#e6c9c9", "#d7e6c9"][Math.floor(r.seed) % 4];
+    ctx.fillRect(x - w / 2, y - w / 2, w, w); ctx.strokeRect(x - w / 2, y - w / 2, w, w);
+    ctx.fillStyle = "#26221d"; ctx.fillRect(x - w / 2 - 4, y - w / 2 - 6, w + 8, 10);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = rr2() < .4 ? "#ffe680" : "#9fd8ff"; ctx.fillRect(x - w / 2 + 10 + i * (w - 20) / 3, y - w / 2 + 14 + j * (w - 24) / 3, (w - 20) / 3 - 8, (w - 24) / 3 - 8); }
+  } else if (k === "palm") {
+    ctx.strokeStyle = "#7a5230"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x, y + R * .7); ctx.quadraticCurveTo(x + R * .3, y, x + R * .1, y - R * .5); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#26221d"; ctx.fillStyle = "#3f9e4a";
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + r.seed; ctx.beginPath(); ctx.ellipse(x + R * .1 + Math.cos(a) * R * .45, y - R * .5 + Math.sin(a) * R * .3, R * .5, R * .16, a, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = "#8a5a35"; ctx.beginPath(); ctx.arc(x + R * .1, y - R * .45, R * .14, 0, TAU); ctx.fill();
+  } else if (k === "volcanic") {
+    wobblyBlob(x, y, R, r.seed, 10, .14); ctx.fillStyle = "#3b2a26"; ctx.fill(); ctx.strokeStyle = "#140c0a"; ctx.stroke();
+    ctx.strokeStyle = "#ff8a3d"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - R * .5, y - R * .1); ctx.lineTo(x - R * .1, y + R * .1); ctx.lineTo(x + R * .2, y - R * .3); ctx.moveTo(x, y + R * .1); ctx.lineTo(x + R * .1, y + R * .5); ctx.stroke();
+  } else if (k === "asteroid") {
+    wobblyBlob(x, y, R, r.seed, 11, .16); ctx.fillStyle = "#8b8fa3"; ctx.fill(); ctx.strokeStyle = "#e8eaf6"; ctx.stroke();
+    ctx.fillStyle = "#6b6f83"; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + Math.cos(i * 2.1 + r.seed) * R * .45, y + Math.sin(i * 2.1 + r.seed) * R * .4, R * (.14 + i * .04), 0, TAU); ctx.fill(); }
+  }
+}
+
+// ---------------------------------------------------------------- drawing team members
+function drawMinion(x, y, r, seed, blue, look, flash) {
+  wobblyBlob(x, y, r, seed, 10, .12);
+  ctx.fillStyle = flash > 0 ? "#fff" : blue ? "#dcebff" : "#ffdcd8"; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = blue ? "#2f6fd6" : "#e0483c"; ctx.stroke();
+  for (const side of [-1, 1]) {   // little angry/happy eyes
+    const ex = x + Math.cos(look + side * .55) * r * .42, ey = y + Math.sin(look + side * .55) * r * .42;
+    ctx.fillStyle = "#26221d"; ctx.beginPath(); ctx.arc(ex, ey, r * .17, 0, TAU); ctx.fill();
+  }
+  ctx.strokeStyle = blue ? "#2f6fd6" : "#e0483c"; ctx.lineWidth = 2; ctx.beginPath();   // ears / horns
+  ctx.moveTo(x - r * .5, y - r * .8); ctx.lineTo(x - r * .7, y - r * 1.3); ctx.moveTo(x + r * .5, y - r * .8); ctx.lineTo(x + r * .7, y - r * 1.3); ctx.stroke();
+}
+function drawPerson(x, y, blue, aim, walk, flash) {
+  const c = flash > 0 ? "#bbb" : "#26221d", team = blue ? "#2f6fd6" : "#e0483c", sw = Math.sin(walk) * 6;
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = c; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x - 5 + sw * .5, y + 10); ctx.moveTo(x, y - 6); ctx.lineTo(x + 5 - sw * .5, y + 10); ctx.stroke();   // legs
+  ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y - 20); ctx.stroke();   // body
+  ctx.strokeStyle = team; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 4, y - 19); ctx.lineTo(x + 4, y - 19); ctx.stroke();   // team scarf
+  const hx = x + Math.cos(aim) * 13, hy = y - 16 + Math.sin(aim) * 13;
+  ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(hx, hy); ctx.stroke();   // arm
+  ctx.strokeStyle = "#555"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(aim) * 9, hy + Math.sin(aim) * 9); ctx.stroke();   // little gun
+  ctx.fillStyle = "#fffdf6"; ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y - 27, 7, 0, TAU); ctx.fill(); ctx.stroke();   // head
+  ctx.fillStyle = team; ctx.beginPath(); ctx.arc(x, y - 31, 7, Math.PI, 0); ctx.fill();   // team cap
+}
+function hpBar(x, y, w, k, color) {
+  ctx.fillStyle = "#fff"; ctx.fillRect(x - w / 2, y, w, 5);
+  ctx.fillStyle = color; ctx.fillRect(x - w / 2, y, w * Math.max(0, k), 5);
+  ctx.strokeStyle = "#26221d"; ctx.lineWidth = 1.2; ctx.strokeRect(x - w / 2, y, w, 5);
+}
+
+// ---------------------------------------------------------------- drawing the world
+const FONT = getComputedStyle(document.body).fontFamily;
+const boil = () => Math.floor(game.time * 8);   // lines redraw 8×/second, like a flipbook
+function wobblyBlob(x, y, r, seed, n = 14, amp = .12) {
+  const t = boil(), pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU, rr = r * (1 + Math.sin(i * 2.3 + seed + t * 1.7) * amp + Math.sin(i * 5.1 + seed * 3 + t * .9) * amp * .5);
+    pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
+  }
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  ctx.beginPath();
+  const m0 = mid(pts[n - 1], pts[0]); ctx.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) { const m = mid(pts[i], pts[(i + 1) % n]); ctx.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]); }
+  ctx.closePath();
+}
+function drawSprite(s, x, y, ang, alpha = 1, opt = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  if (Math.cos(ang) < 0) ctx.scale(1, -1);   // never upside down
+  if (opt.squash) ctx.scale(1 + opt.squash, 1 - opt.squash * .6);   // stretches when it speeds up
+  ctx.globalAlpha = alpha;
+  const n = s.imgs ? s.imgs.length : 0, f = boil(), img = (n && s.imgs[((f % n) + n) % n]) || s.img;   // flipbook wobble
+  ctx.drawImage(img, -s.w / 2, -s.h / 2, s.w, s.h);
+  if (opt.cracks) {   // hurt: scribbly cracks across your drawing
+    const R = rng(77); ctx.strokeStyle = "rgba(38,34,29,.75)"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+    for (let n = 0; n < opt.cracks; n++) {
+      let px = (R() - .5) * s.w * .7, py = (R() - .5) * s.h * .6; ctx.beginPath(); ctx.moveTo(px, py);
+      for (let i = 0; i < 4; i++) { px += (R() - .3) * s.w * .16; py += (R() - .5) * s.h * .3; ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#fbf7ea"; ctx.fillRect(0, 0, VW, VH);
+  const sx = rand(-1, 1) * cam.shake, sy = rand(-1, 1) * cam.shake;
+  ctx.save(); ctx.translate(Math.round(VW / 2 - cam.x + sx), Math.round(VH / 2 - cam.y + sy));
+  const x0 = cam.x - VW / 2 - 60, x1 = cam.x + VW / 2 + 60, y0 = cam.y - VH / 2 - 60, y1 = cam.y + VH / 2 + 60;
+
+  // outside the page: darker, so the edge is easy to see
+  ctx.fillStyle = MAP.dark ? "#120d0b" : "#e6dfcd"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  if (!paperPat) paperPat = ctx.createPattern(paperTile, "repeat");
+  ctx.fillStyle = paperPat; ctx.fillRect(Math.max(0, x0), Math.max(0, y0), Math.min(WORLD.w, x1) - Math.max(0, x0), Math.min(WORLD.h, y1) - Math.max(0, y0));
+  for (const st of MAP === MAPS.notebook ? stains : []) {   // old coffee-cup rings
+    if (st.x + st.r < x0 || st.x - st.r > x1 || st.y + st.r < y0 || st.y - st.r > y1) continue;
+    ctx.strokeStyle = "rgba(150,100,40,.10)"; ctx.lineWidth = 9; wobblyBlob(st.x, st.y, st.r, st.x, 18, .03); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(150,100,40,.12)"; wobblyBlob(st.x + 3, st.y - 2, st.r - 6, st.y, 18, .04); ctx.stroke();
+  }
+  const wx0 = Math.max(0, x0), wy0 = Math.max(0, y0), wx1 = Math.min(WORLD.w, x1), wy1 = Math.min(WORLD.h, y1);
+  if (MAP === MAPS.notebook) {   // notebook paper
+    ctx.strokeStyle = "#d6e4f2"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let y = Math.floor(y0 / 40) * 40; y < y1; y += 40) { ctx.moveTo(wx0, y); ctx.lineTo(wx1, y); }
+    ctx.stroke();
+    ctx.strokeStyle = "#f2a7a7"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(120, WORLD.h); ctx.stroke();
+  } else drawGround(wx0, wy0, wx1, wy1);
+  ctx.strokeStyle = MAP.dark ? "#e8eaf6" : "#26221d"; ctx.lineWidth = 4; ctx.strokeRect(0, 0, WORLD.w, WORLD.h);
+  for (const d of doodles) if (d.x > x0 - 50 && d.x < x1 + 50 && d.y > y0 - 50 && d.y < y1 + 50) drawDoodle(d);
+
+  // lakes
+  for (const l of MAP === MAPS.notebook || MAP.lake === "water" && !MAP.sea ? lakes : []) {
+    if (l.x + l.rx < x0 || l.x - l.rx > x1 || l.y + l.ry < y0 || l.y - l.ry > y1) continue;
+    ctx.save(); ctx.translate(l.x, l.y); ctx.scale(l.rx / 100, l.ry / 100);
+    wobblyBlob(0, 0, 100, l.seed, 22, .05); ctx.fillStyle = "#bfe0f7"; ctx.fill(); ctx.lineWidth = 3 * 100 / l.rx; ctx.strokeStyle = "#2f6fd6"; ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = "#7fb3e6"; ctx.lineWidth = 2;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); const yy = l.y + i * l.ry * .3; for (let xx = -.5; xx <= .5; xx += .1) { const px = l.x + xx * l.rx, py = yy + Math.sin(xx * 20 + game.time * 2 + i) * 4; xx === -.5 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); } ctx.stroke(); }
+  }
+  if (MAP !== MAPS.notebook && !(MAP.lake === "water" && !MAP.sea)) drawPools(x0, y0, x1, y1);
+  // rocks
+  for (const r of rocks) {
+    if (r.x + r.r < x0 || r.x - r.r > x1 || r.y + r.r < y0 || r.y - r.r > y1) continue;
+    if (MAP.rock !== "rock") { drawObstacle(r); continue; }
+    wobblyBlob(r.x, r.y, r.r, r.seed, 12, .08); ctx.fillStyle = "#e4dfd3"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#4a453d"; ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = "#b6ae9e"; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = -r.r; i < r.r; i += 9) { ctx.moveTo(r.x + i, r.y + r.r); ctx.lineTo(r.x + i + r.r, r.y - r.r); }
+    ctx.stroke(); ctx.restore();
+  }
+  // ink pickups
+  for (const p of pickups) {
+    const b = Math.sin(p.t * 6) * 3;
+    wobblyBlob(p.x, p.y + b, 9 + p.v / 12, p.x, 8, .2); ctx.fillStyle = "#26221d"; ctx.fill();
+    if (MAP.dark) { ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke(); }
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p.x - 3, p.y + b - 3, 2.2, 0, TAU); ctx.fill();
+  }
+  // monster spit
+  for (const f of foes) {
+    if (f.red) { const a = Math.atan2(f.vy, f.vx); ctx.strokeStyle = "#e0483c"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(f.x - Math.cos(a) * 12, f.y - Math.sin(a) * 12); ctx.lineTo(f.x, f.y); ctx.stroke(); continue; }
+    wobblyBlob(f.x, f.y, 9, f.x, 8, .25); ctx.fillStyle = "#2f8f4e"; ctx.fill();
+  }
+
+  // monsters
+  for (const e of enemies) {
+    if (e.x + e.r < x0 || e.x - e.r > x1 || e.y + e.r < y0 || e.y - e.r > y1) continue;
+    if (e.minion) drawMinion(e.x, e.y, e.r, e.seed, false, Math.atan2(P.y - e.y, P.x - e.x), e.flash);
+    else if (e.person) drawPerson(e.x, e.y, false, Math.atan2(P.y - e.y, P.x - e.x), game.time * 8 + e.seed, e.flash);
+    else if (e.rival) {
+      ctx.fillStyle = "#0000001c"; ctx.beginPath(); ctx.ellipse(e.x + 4, e.y + rivalSprite.h * .3, rivalSprite.w * .42, rivalSprite.h * .16, 0, 0, TAU); ctx.fill();
+      drawSprite(rivalSprite, e.x, e.y, e.ang || 0, e.flash > 0 ? .5 : 1);
+      ctx.font = "bold 15px " + FONT; ctx.textAlign = "center"; ctx.fillStyle = "#c0392b"; ctx.fillText("🔴 RIVAL", e.x, e.y - e.r - 22);
+    }
+    else if (e.boss && e.emoji) {
+      wobblyBlob(e.x, e.y, e.r, e.seed, 16, .1); ctx.fillStyle = e.flash > 0 ? "#fff" : e.color; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#26221d"; ctx.stroke();
+      ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.sin(game.time * 3) * .12 + (e.charge ? Math.sin(game.time * 40) * .12 : 0));
+      ctx.font = `${e.r * 1.25}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e.charge ? "😡" : e.emoji, 0, 4);
+      ctx.restore(); ctx.textBaseline = "alphabetic";
+    }
+    else if (e.boss) {
+      ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.sin(game.time * 3) * .15 + (e.charge ? Math.sin(game.time * 40) * .1 : 0));
+      ctx.fillStyle = e.flash > 0 ? "#fff" : e.color; ctx.strokeStyle = "#26221d"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-e.r * 1.2, -e.r * .7, e.r * 2.4, e.r * 1.4, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#4a7fd6"; ctx.fillRect(e.r * .3, -e.r * .7, e.r * .9, e.r * 1.4); ctx.strokeRect(e.r * .3, -e.r * .7, e.r * .9, e.r * 1.4);
+      ctx.fillStyle = "#26221d"; ctx.font = "bold 22px " + FONT; ctx.textAlign = "center"; ctx.fillText(e.charge ? "😡" : "ERASER", -e.r * .3, 8);
+      ctx.restore();
+    } else {
+      wobblyBlob(e.x, e.y, e.r, e.seed, e.type === "zippy" ? 9 : 14, e.type === "brute" ? .08 : .14);
+      ctx.fillStyle = e.flash > 0 ? "#fff" : e.type === "brute" ? "#6b645a" : "#f4efe2"; ctx.fill();
+      ctx.lineWidth = e.type === "brute" ? 5 : 3; ctx.strokeStyle = e.color; ctx.stroke();
+      // scribble inside
+      ctx.save(); ctx.clip(); ctx.beginPath(); ctx.lineWidth = 1.5;
+      const t = boil();
+      for (let i = 0; i < 5; i++) { const a = e.seed + i * 1.3 + t * .2; ctx.moveTo(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r); ctx.lineTo(e.x + Math.cos(a + 2.4) * e.r, e.y + Math.sin(a + 2.4) * e.r); }
+      ctx.stroke(); ctx.restore();
+      // eyes look at you
+      const ea = Math.atan2(P.y - e.y, P.x - e.x), er = e.r * .28;
+      for (const side of [-1, 1]) {
+        const ex = e.x + Math.cos(ea + side * .5) * e.r * .45, ey = e.y + Math.sin(ea + side * .5) * e.r * .45;
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#26221d"; ctx.stroke();
+        ctx.fillStyle = e.type === "zippy" ? "#d23b30" : "#26221d"; ctx.beginPath(); ctx.arc(ex + Math.cos(ea) * er * .4, ey + Math.sin(ea) * er * .4, er * .5, 0, TAU); ctx.fill();
+      }
+    }
+    if (e.hp < e.max) {
+      const w = e.r * 2;
+      ctx.fillStyle = "#fff"; ctx.fillRect(e.x - w / 2, e.y - e.r - 14, w, 6);
+      ctx.fillStyle = e.boss ? "#f27ca5" : "#e0483c"; ctx.fillRect(e.x - w / 2, e.y - e.r - 14, w * Math.max(0, e.hp / e.max), 6);
+      ctx.strokeStyle = "#26221d"; ctx.lineWidth = 1.5; ctx.strokeRect(e.x - w / 2, e.y - e.r - 14, w, 6);
+    }
+  }
+
+  if (P.target && !P.target.dead) {
+    const e = P.target, r = e.r + 9, a = game.time * 3;
+    ctx.strokeStyle = "#e0483c"; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(e.x, e.y, r, a + i * TAU / 4, a + i * TAU / 4 + .7); ctx.stroke(); }
+  }
+  // bullets
+  for (const b of bullets) {
+    if (b.kind === "flame") { const k = 1 - b.life / (G.range / G.speed); ctx.fillStyle = k < .4 ? "#ffd23f" : k < .7 ? "#f08a24" : "#e0483c"; ctx.beginPath(); ctx.arc(b.x, b.y, 5 + k * 12, 0, TAU); ctx.fill(); continue; }
+    if (b.kind === "water") { ctx.fillStyle = "#4aa8ff"; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, TAU); ctx.fill(); continue; }
+    if (b.kind === "grenade") { const h = Math.sin(Math.PI * (1 - b.life / b.total)) * 40; ctx.fillStyle = "#0003"; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, TAU); ctx.fill(); ctx.fillStyle = "#2c4a2c"; ctx.beginPath(); ctx.arc(b.x, b.y - h, 9, 0, TAU); ctx.fill(); continue; }
+    if (b.kind === "ally") { const a = Math.atan2(b.vy, b.vx); ctx.strokeStyle = "#2f6fd6"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * 10, b.y - Math.sin(a) * 10); ctx.lineTo(b.x, b.y); ctx.stroke(); continue; }
+    if (b.kind === "ball") { ctx.fillStyle = "#26221d"; ctx.beginPath(); ctx.arc(b.x, b.y, 12, 0, TAU); ctx.fill(); continue; }
+    const a = Math.atan2(b.vy, b.vx), L = b.kind === "rocket" ? 22 : b.kind === "arrow" ? 30 : G.dmg > 40 ? 34 : 14;
+    const bc = G.sprite.color === "#ffffff" || G.sprite.color === "#fbf7ea" ? "#26221d" : G.sprite.color;
+    ctx.strokeStyle = b.kind === "rocket" ? "#e0483c" : b.kind === "arrow" ? "#8a5a2b" : bc; ctx.lineWidth = b.kind === "rocket" ? 8 : 4; ctx.lineCap = "round";
+    ctx.globalAlpha = .25; ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * L * 2.6, b.y - Math.sin(a) * L * 2.6); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * L, b.y - Math.sin(a) * L); ctx.lineTo(b.x, b.y); ctx.stroke();
+    if (b.kind === "rocket") puff(b.x - Math.cos(a) * L, b.y - Math.sin(a) * L, "#bbb", 1);
+  }
+  if (G.beam) {
+    const c = Math.cos(P.aim), s = Math.sin(P.aim), j = () => rand(-3, 3);
+    ctx.lineCap = "round";
+    for (const [w, col] of [[16, "#6fd3ff66"], [7, "#6fd3ff"], [3, "#fff"]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(G.beam.x, G.beam.y);
+      for (let t = 60; t <= G.beam.len; t += 60) ctx.lineTo(G.beam.x + c * t + j() * -s, G.beam.y + s * t + j() * c);
+      ctx.stroke();
+    }
+  }
+
+  // 🔵 your team
+  for (const a of allies) {
+    if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
+    const look = a.target ? Math.atan2(a.target.y - a.y, a.target.x - a.x) : Math.atan2(a.vy, a.vx || 1);
+    if (a.kind === "minion") drawMinion(a.x, a.y, a.r, a.seed, true, look, a.flash);
+    else drawPerson(a.x, a.y, true, a.aim || look, a.walk, a.flash);
+    if (a.hp < a.max) hpBar(a.x, a.y - (a.kind === "person" ? 44 : a.r + 14), 30, a.hp / a.max, "#2f6fd6");
+  }
+  // YOU: your drawn vehicle with your drawn gun on top
+  const fly = V.fly ? 22 + Math.sin(game.time * 3) * 3 : 0;
+  if (V.fly) { ctx.fillStyle = "#0002"; ctx.beginPath(); ctx.ellipse(P.x, P.y + 14, P.r * 1.1, P.r * .5, 0, 0, TAU); ctx.fill(); }
+  const sink = V.dive && inLake(P.x, P.y) ? .55 : 1;
+  if (!V.fly) { ctx.fillStyle = "#0000001c"; ctx.beginPath(); ctx.ellipse(P.x + 4, P.y + V.sprite.h * .32, V.sprite.w * .42, Math.max(8, V.sprite.h * .16), 0, 0, TAU); ctx.fill(); }
+  const hpK = P.hp / P.max, cracks = hpK < .25 ? 6 : hpK < .5 ? 3 : 0;
+  const squash = clamp(Math.hypot(P.vx, P.vy) / V.speed - 1, 0, .6) * .12 + (P.boostT > 0 ? .06 : 0);
+  drawSprite(V.sprite, P.x, P.y - fly, P.ang, (P.hurtT > 0 && Math.floor(game.time * 30) % 2 ? .4 : 1) * sink, { cracks, squash });
+  if (P.armorT > 0) { ctx.strokeStyle = "#2f6fd6"; ctx.lineWidth = 3; wobblyBlob(P.x, P.y - fly, P.r * 1.5, 7, 16, .05); ctx.stroke(); }
+  const kick = G.kickT > 0 ? G.kickT * 60 : 0;   // the gun jolts back when it fires
+  drawSprite(G.sprite, P.x - Math.cos(P.aim) * kick, P.y - fly - Math.sin(P.aim) * kick, P.aim);
+  if (G.flashT > 0) {   // a hand-drawn muzzle flash in your gun's colour
+    const m = muzzle(), R = rng(Math.floor(game.time * 30)), n = 7, r0 = 6, r1 = 16 + (G.dmg || 20) * .25;
+    ctx.save(); ctx.translate(m.x, m.y - fly); ctx.rotate(P.aim); ctx.beginPath();
+    for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * TAU, r = i % 2 ? r0 : r1 * (.7 + R() * .5); ctx.lineTo(Math.cos(a) * r * 1.3 + r1 * .5, Math.sin(a) * r); }
+    ctx.fillStyle = "#ffe14d"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = G.sprite.color === "#ffffff" ? "#26221d" : G.sprite.color; ctx.stroke(); ctx.restore();
+  }
+
+  for (const p of parts) {
+    const k = 1 - p.t / p.life;
+    if (p.ring) { ctx.strokeStyle = `rgba(38,34,29,${k})`; ctx.lineWidth = 4; wobblyBlob(p.x, p.y, p.ring * (1.2 - k * .6), p.x, 16, .1); ctx.stroke(); continue; }
+    ctx.globalAlpha = k; ctx.fillStyle = ctx.strokeStyle = p.color;
+    if (p.line) { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + Math.cos(p.a) * 10, p.y + Math.sin(p.a) * 10); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.font = "bold 20px " + FONT; ctx.textAlign = "center";
+  for (const t of texts) { ctx.globalAlpha = 1 - t.t / .7; ctx.fillStyle = "#e0483c"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText(t.text, t.x, t.y - t.t * 40); ctx.fillText(t.text, t.x, t.y - t.t * 40); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // arrows to monsters you can't see
+  for (const e of enemies) {
+    const dx = e.x - cam.x, dy = e.y - cam.y;
+    if (Math.abs(dx) < VW / 2 && Math.abs(dy) < VH / 2) continue;
+    const a = Math.atan2(dy, dx), m = 30, k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+    ctx.save(); ctx.translate(VW / 2 + Math.cos(a) * k, VH / 2 + Math.sin(a) * k); ctx.rotate(a);
+    ctx.fillStyle = e.boss ? "#f27ca5" : "#26221d99"; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-6, 7); ctx.fill(); ctx.restore();
+  }
+}
+
+let hudT = 0;
+let checkOn = false;
+function toggleCheck(on = !checkOn) { checkOn = on; $("check").classList.toggle("on", on); renderCheck(); }
+$("checkBtn").onclick = () => { toggleCheck(true); togglePause(); };
+// Live readout: which keys and mouse buttons the game can feel RIGHT NOW, and what's blocking them.
+function renderCheck() {
+  if (!checkOn) return;
+  const K = [["KeyW", "W"], ["KeyA", "A"], ["KeyS", "S"], ["KeyD", "D"], ["ArrowUp", "↑"], ["ArrowLeft", "←"], ["ArrowDown", "↓"], ["ArrowRight", "→"], ["Space", "Space"], ["KeyF", "F"], ["KeyQ", "Q"], ["Escape", "Esc"]];
+  const focus = document.hasFocus(), ago = check.lastKeyAt ? ((performance.now() - check.lastKeyAt) / 1000).toFixed(1) + "s ago" : "none yet";
+  const sp = P ? Math.round(Math.hypot(P.vx, P.vy)) : 0;
+  $("check").innerHTML = `<h4>🔧 Controls check <small>(C to hide)</small></h4>
+    <div class="line ${focus ? "good" : "bad"}">${focus ? "✅ The game has the keyboard" : "❌ The game can't hear the keyboard: click on the game"}</div>
+    ${check.ime ? `<div class="line bad">⚠️ Your keyboard is in a typing mode (like Chinese). Switch it to <b>ABC</b> / English so W A S D work.</div>` : ""}
+    <div class="keys">${K.map(([c, n]) => `<div class="k${keys[c] ? " on" : ""}">${n}</div>`).join("")}</div>
+    <div class="line">⌨️ Last key: <b>${esc(check.lastKey || "—")}</b> (${ago})</div>
+    <div class="line">🖱️ Mouse: ${mouse.down ? "<b>clicking</b> 🔫" : "not clicking"}${mouse.moved ? "" : " · <span class=bad>hasn't moved over the game yet</span>"}</div>
+    <div class="line">🚗 Speed: ${sp} · ${ctl.drive === "easy" ? "Easy drive" : "Steer"}</div>
+    <div class="line">🎯 ${{ mouse: "Mouse aim", help: "Aim help", auto: "Auto-aim" }[ctl.aim]}${P && P.target ? " · locked on 🔴" : ""} · 🔫 ${ctl.autoShoot ? "Auto-shoot ON" : "hold click"}</div>
+    <div class="line">⏱️ ${fps} frames/sec${fps && fps < 30 ? ' <span class="bad">(slow: controls will feel laggy)</span>' : ""}</div>`;
+}
+
+function hud() {
+  $("hpTxt").textContent = `❤️ ${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
+  $("hpBar").style.width = Math.max(0, P.hp / P.max * 100) + "%";
+  $("inkTxt").textContent = Math.floor(game.ink); $("inkBar").style.width = game.ink + "%";
+  $("waveTxt").textContent = game.mode === "chapter" ? `📖 Ch.${chapPick + 1} · Wave ${game.wave}/${CHAPTERS[chapPick].waves}` : `${game.mode === "team" ? "⚔️ Round" : "Wave"} ${game.wave}`; $("scoreTxt").textContent = `Score ${game.score}`;
+  const nm = allies.filter((a) => a.kind === "minion").length, np = allies.length - nm;
+  $("leftTxt").innerHTML = (game.mode === "team" ? `<span class="teamtxt">🔵 you + ${allies.length} vs 🔴 ${enemies.length + game.queue.length}</span>` : `👾 ${enemies.length + game.queue.length} left`)
+    + (allies.length && game.mode !== "team" ? `<br><span class="teamtxt">🤝 ${nm ? `🟦 ${nm}` : ""} ${np ? `🧍 ${np}` : ""}</span>` : "");
+  const name = V.ability === "armor" ? "🛡️ Armor" : "💨 Boost";
+  $("boostTxt").textContent = P.boostCd > 0 ? `${name} in ${Math.ceil(P.boostCd)}s` : `Space: ${name} ✅`;
+  $("inkFull").style.display = game.ink >= 100 ? "block" : "none";
+}
+
+let fps = 0, fpsN = 0, fpsT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!game.on) return;
+  const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.033, raw); last = now;   // (never backwards: a click can set `last` after this frame began)
+  fpsN++; fpsT += raw; if (fpsT >= 1) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
+  // never had the keyboard (e.g. the arcade page still has it): pause and say so
+  if (!game.paused && playing() && !document.hasFocus()) lostKeyboard("The game doesn't have the keyboard yet.");
+  if (!game.paused) update(dt);
+  render();
+  if ((hudT -= dt) <= 0) { hudT = .1; hud(); renderCheck(); }
+}
+requestAnimationFrame(frame);
+
+// title screen extras
+try {
+  const best = +localStorage.getItem("sketch-strike-best") || 0;
+  if (best) $("bestTxt").textContent = `🏆 Best score: ${best}`;
+  if (localStorage.getItem("sketch-strike-last")) $("lastBtn").style.display = "";
+} catch {}
+window.__sketch = { analyze, shapeGuess, matchWords, state, game };   // (for testing)
+</script>
+</body>
+</html>
