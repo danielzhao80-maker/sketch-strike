@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="arcade-shop.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sketch Strike</title>
@@ -119,12 +120,19 @@
   .loadout { position:absolute; left:50%; transform:translateX(-50%); bottom:16px; display:flex; gap:12px; }
   .loadout .slot { background:#fffd; border:2px solid var(--ink); border-radius:12px; padding:6px 10px; display:flex; gap:8px; align-items:center; font-size:16px; }
   .loadout canvas { height:38px; }
+  .minis { position:absolute; left:50%; bottom:78px; transform:translateX(-50%); display:flex; gap:8px; pointer-events:auto; }
+  .minis button { position:relative; width:62px; height:62px; border:3px solid var(--ink); border-radius:14px; background:#fffd; font:inherit; font-size:26px; cursor:pointer; overflow:hidden; padding:0; }
+  .minis button kbd { position:absolute; left:4px; top:2px; font-size:11px; }
+  .minis button small { position:absolute; left:0; right:0; bottom:2px; font-size:10px; line-height:1; }
+  .minis button i { position:absolute; left:0; right:0; bottom:0; background:#0005; pointer-events:none; }
+  .minis button.ready { background:#fff6b8; box-shadow:0 0 10px #f6c445; }
+  .minis button b { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:20px; color:#fff; text-shadow:0 0 4px #000; pointer-events:none; }
   .boost { position:absolute; right:18px; bottom:16px; background:#fffd; border:2px solid var(--ink); border-radius:12px; padding:7px 12px; font-size:17px; }
   .banner { position:fixed; left:50%; top:22%; transform:translate(-50%,-50%) rotate(-2deg); font-size:54px; text-align:center; z-index:4; pointer-events:none;
             text-shadow:3px 3px 0 #fff, -2px -2px 0 #fff; transition:opacity .4s; opacity:0; white-space:nowrap; }
   .banner small { display:block; font-size:24px; color:var(--dim); }
   .banner.on { opacity:1; }
-  .inkfull { position:absolute; left:50%; bottom:80px; transform:translateX(-50%); background:#ffe680; border:3px solid var(--ink); border-radius:14px; padding:8px 18px;
+  .inkfull { position:absolute; left:50%; bottom:152px; transform:translateX(-50%); background:#ffe680; border:3px solid var(--ink); border-radius:14px; padding:8px 18px;
              font-size:21px; display:none; animation:bob 1s ease-in-out infinite; }
   @keyframes bob { 50% { transform:translate(-50%,-5px); } }
   #pause { position:fixed; inset:0; background:#fbf7eae6; display:none; place-items:center; z-index:6; text-align:center; overflow:auto; }
@@ -188,8 +196,33 @@
   .chcard small { color:var(--dim); font-size:13px; display:block; line-height:1.25; }
   .chcard .tag { position:absolute; top:-10px; right:-8px; background:#ffe680; border:2px solid var(--ink); border-radius:999px; padding:1px 8px; font-size:13px; }
   .chcard:disabled { opacity:.45; cursor:default; }
+  .petgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:10px 0 18px; }
+  .petcard { position:relative; border:3px solid var(--ink); border-radius:14px; padding:8px 8px 10px; background:#fff; cursor:pointer; font-family:var(--font); text-align:center; box-shadow:3px 3px 0 var(--ink); }
+  .petcard .pe { font-size:38px; line-height:1.2; }
+  .petcard b { display:block; font-size:15px; }
+  .petcard small { display:block; font-size:12px; color:var(--dim); line-height:1.25; }
+  .petcard .rar { font-size:11px; font-weight:bold; letter-spacing:.5px; }
+  .petcard.locked { opacity:.5; cursor:default; }
+  .petcard.on { outline:4px solid var(--blue); background:#eef5ff; }
+  .petcard .tag { position:absolute; top:-10px; right:-8px; background:#ffe680; border:2px solid var(--ink); border-radius:999px; padding:1px 7px; font-size:12px; }
   .chcard.on { outline:4px solid var(--blue); }
   .over .big.win { color:var(--green); }
+  /* 🔧 gun upgrades */
+  #upBox { position:fixed; inset:0; background:#1d1a17b3; display:none; place-items:center; z-index:9; overflow:auto; padding:20px; }
+  #upBox.on { display:grid; }
+  #upBox .ocard { background:#fffdf6; border:3px solid var(--ink); border-radius:18px; box-shadow:6px 6px 0 var(--ink); padding:18px 24px; width:min(720px,96vw); }
+  #upBox .ptitle { font-size:32px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  #upBox .coins { margin-left:auto; font-size:24px; background:#ffe680; border:2px solid var(--ink); border-radius:999px; padding:2px 14px; }
+  .upgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; }
+  .upbtn { font-family:var(--font); text-align:left; border:3px solid var(--ink); border-radius:14px; background:#fff; padding:10px 12px; cursor:pointer; box-shadow:3px 3px 0 var(--ink); }
+  .upbtn:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .upbtn:disabled { opacity:.5; cursor:default; }
+  .upbtn b { font-size:19px; } .upbtn small { display:block; color:var(--dim); font-size:14px; }
+  .upbtn .lv { float:right; letter-spacing:1px; } .upbtn .cost { float:right; clear:right; font-size:16px; }
+  .upbtn.can { background:#fff7cc; }
+  #upHint { font-size:18px; }
+  #upHint.ready { color:#b07a00; animation:pulse 1s infinite alternate; }
+  @keyframes pulse { to { transform:scale(1.08); } }
   #ownerBox .codes .card { background:#fff; border:2px solid var(--ink); border-radius:14px; padding:12px 16px; margin-bottom:10px; }
   #ownerBox .codes h3 { margin:0 0 8px; font-size:18px; }
   #ownerBox .makegrid { grid-template-columns:1fr; gap:8px; }
@@ -214,9 +247,10 @@
 <div id="hud">
   <div class="hp"><div class="lbl" id="hpTxt">❤️ 100</div><div class="bar"><i id="hpBar" style="width:100%"></i></div></div>
   <div class="ink"><div class="lbl">✏️ Ink <span id="inkTxt">0</span>/100</div><div class="bar"><i id="inkBar" style="width:0"></i></div></div>
-  <div class="tr"><div class="wave" id="waveTxt">Wave 1</div><div id="scoreTxt">Score 0</div><div id="leftTxt"></div></div>
+  <div class="tr"><div class="wave" id="waveTxt">Wave 1</div><div id="scoreTxt">Score 0</div><div id="upHint"></div><div id="leftTxt"></div></div>
   <div class="loadout"><div class="slot" id="slotVeh"></div><div class="slot" id="slotGun"></div></div>
   <div class="boost" id="boostTxt">Space: Boost</div>
+  <div class="minis" id="minis"></div>
   <div class="ctlnow" id="ctlNow"></div>
   <div class="tip" id="tip"></div>
   <div class="inkfull" id="inkFull">✏️ Ink full! Press <kbd>Q</kbd> to draw a NEW gun</div>
@@ -230,11 +264,21 @@
   <div class="row" style="justify-content:center">
     <button class="btn big go" id="resumeBtn">▶ Keep playing</button>
     <button class="btn" id="checkBtn">🔧 Controls check</button>
+    <button class="btn" id="upPauseBtn">🔧 Upgrade gun</button>
     <button class="btn" id="ownerPauseBtn" hidden>👑 Owner panel</button>
   </div>
   <small><kbd>Esc</kbd> also keeps going · <kbd>C</kbd> shows the controls check while you play</small>
 </div></div>
 
+<div id="upBox"><div class="ocard">
+  <div class="ptitle">🔧 Upgrade your gun <span class="coins" id="upCoins">🪙 0</span></div>
+  <div class="ohint" id="upGun"></div>
+  <div class="upgrid" id="upList"></div>
+  <div class="row" style="justify-content:space-between">
+    <small class="ohint">Beat monsters to get 🪙 coins · press <kbd>1</kbd>–<kbd>6</kbd> to buy · <kbd>U</kbd> or <kbd>Esc</kbd> closes</small>
+    <button class="btn big go" id="upClose">▶ Keep playing</button>
+  </div>
+</div></div>
 <div id="ownerBox"><div class="ocard">
   <div class="ptitle">👑 Owner panel</div>
   <div class="ohint" id="ownerHint"></div>
@@ -282,6 +326,9 @@
       4. 💥 Your drawings come to life. Fight the scribble monsters and the giant 🩷 Eraser, or the 🔴 red team in ⚔️ Team Battle.<br>
       5. 🎁 Type a code (the 👑 owner makes them) to start with ink, 🟦 minions and 🧍 people on your team.<br>
       6. 📖 Play the 8 story chapters to open new 🗺️ maps: desert, snow, city, islands, lava and space!<br>
+      7. 🔧 Beat monsters for 🪙 coins, then press <kbd>U</kbd> in a battle to upgrade your gun.<br>
+      8. ⚡ Mini abilities: <kbd>1</kbd> 💣 Ink Bomb · <kbd>2</kbd> 🫧 Bubble Shield · <kbd>3</kbd> 🧊 Freeze · <kbd>4</kbd> 🩹 Quick Fix (or click the buttons). Each one recharges. Make them stronger with ⚡ Abilities in the arcade's 🛒 Shop.<br>
+      9. 🐾 Beat monsters to get 🥚 eggs, hatch 50 different pets in 🐾 Pets, and bring one into battle to help you.<br>
       <kbd>W A S D</kbd> or arrows drive · 🖱️ aim + click to shoot · <kbd>F</kbd> auto-shoot · <kbd>Space</kbd> boost · <kbd>Q</kbd> redraw gun when ink is full · <kbd>Esc</kbd> pause + controls · <kbd>C</kbd> controls check
     </div>
     <div class="ctl ctlbox"></div>
@@ -290,6 +337,8 @@
     <div class="row">
       <button class="btn big" id="startBtn">✏️ Start drawing</button>
       <button class="btn" id="chapBtn">📖 Chapters &amp; 🗺️ Maps</button>
+      <button class="btn" id="petsBtn">🐾 Pets</button>
+      <button class="btn" id="retroBtn">🕹️ Retro Contest</button>
       <button class="btn" id="codesBtn">🎁 Codes</button>
       <button class="btn" id="ownerBtn" hidden>👑 Owner panel</button>
       <button class="btn" id="lastBtn" style="display:none">🔁 Use my last drawings</button>
@@ -342,6 +391,7 @@
       🏷️ Name it (if you want): <input id="nameIn" maxlength="40" placeholder="e.g. Mega Laser 3000">
       <button class="btn" id="autoBtn" hidden title="the magic pencil draws what you typed">🪄 Auto-draw</button>
       <button class="btn big" id="makeBtn">✨ Make it real!</button>
+      <button class="btn" id="drawBack" hidden>← Back</button>
     </div>
     <div class="warn" id="drawWarn"></div>
   </div>
@@ -362,6 +412,21 @@
   </div>
 </section>
 
+<!-- 🕹️ RETRO REVIVAL CONTEST: the judges' results -->
+<section class="screen paper" id="sRetro">
+  <div class="wrap">
+    <h2 id="retroTitle">🕹️ Retro Revival</h2>
+    <p class="sub" id="retroSub"></p>
+    <div class="chgrid" id="retroCards"></div>
+    <div class="card" id="retroWhy" style="margin:18px 0"></div>
+    <div class="row">
+      <button class="btn big go" id="retroAgain">✏️ Make it better</button>
+      <button class="btn" id="retroNew">🆕 Draw a new one</button>
+      <button class="btn" id="retroBack">← Back</button>
+    </div>
+  </div>
+</section>
+
 <!-- CHAPTERS + MAPS -->
 <section class="screen paper" id="sChapters">
   <div class="wrap">
@@ -374,6 +439,22 @@
       <button class="btn" id="chapBack">← Back</button>
       <span class="sub" id="chapMsg"></span>
     </div>
+  </div>
+</section>
+
+<!-- PETS -->
+<section class="screen paper" id="sPets">
+  <div class="wrap">
+    <h2>🐾 Pets <small class="sub" id="petCount"></small></h2>
+    <p class="sub">Every 25 monsters you beat (and every chapter you win) gives you a 🥚 egg. Hatch it for one of 50 pets, then pick one to bring into battle. Hatching one you already have levels it up (max level 5).</p>
+    <div class="row" style="align-items:center">
+      <button class="btn big go" id="hatchBtn">🥚 Hatch an egg</button>
+      <span class="sub" id="eggTxt"></span>
+      <span id="petOwner" hidden><button class="btn" id="petEggs">👑 +10 eggs</button> <button class="btn" id="petAll">👑 Unlock all 50</button></span>
+    </div>
+    <div class="msg" id="petMsg" style="min-height:34px;font-size:20px"></div>
+    <div class="petgrid" id="petList"></div>
+    <button class="btn" id="petsBack">← Back</button>
   </div>
 </section>
 
@@ -966,12 +1047,14 @@ function openDraw(stage, mid = false) {
   $("drawSub").textContent = stage === "gun"
     ? "Point it to the right →. Pistol, shotgun, sniper, rocket launcher, laser, bow… anything!"
     : "Facing right →. Car, tank, plane, helicopter, boat, bike, train, rocket… anything!";
+  $("makeBtn").textContent = "✨ Make it real!"; $("nameIn").placeholder = "e.g. Mega Laser 3000"; $("drawBack").hidden = true; $("galleryBtn").hidden = false;   // (🕹️ openRetro changes these)
   show("sDraw"); redrawPad();
 }
 $("startBtn").onclick = () => openDraw("gun");
 $("makeBtn").onclick = () => {
   const ink = strokes.filter(isLine).reduce((n, s) => n + s.pts.length, 0);
   if (ink < 8 && !(autoRef && strokes === autoRef)) { $("drawWarn").textContent = strokes.length ? "✏️ Add some pencil lines too, so the game can see the shape!" : "✏️ Draw something first! (a bit bigger)"; return; }
+  if (state.stage === "retro") return judgeRetro();
   recognise(state.stage, strokes.map((s) => (s.pts ? { ...s, pts: s.pts.slice() } : { ...s })), $("nameIn").value.trim());
   if (autoRef && strokes === autoRef && pick) { pick.chosen = pick.type = autoType; pick.auto = true; renderResult(); }
 };
@@ -1064,6 +1147,97 @@ $("nextBtn").onclick = () => {
 $("lastBtn").onclick = () => { try { const L = JSON.parse(localStorage.getItem("sketch-strike-last")); state.gun = L.gun; state.veh = L.veh; startBattle(); } catch {} };
 $("againBtn").onclick = () => startBattle();
 $("newBtn").onclick = () => openDraw("gun");
+
+// ======================================================================= 🕹️ RETRO REVIVAL contest
+// Draw your favourite classic arcade character. The judges give up to 100 points, for things you can SEE and improve
+// (not a secret opinion): how much you drew, details, colours, size and a name. Three robot artists enter too, with a
+// new score every time. 1st place wins the Retro Revival skin: your drawings turn into neon pixels in battle.
+const RETRO_ART = [   // the robot artists' pictures (. = empty)
+  { who: "🤖 Pixel Pete", name: "Space Alien", art: ["..g.....g..", "...g...g...", "..ggggggg..", ".gg.ggg.gg.", "ggggggggggg", "g.ggggggg.g", "g.g.....g.g", "...gg.gg..."] },
+  { who: "🦾 Beep Banksy", name: "Maze Ghost", art: ["...ppppp...", "..ppppppp..", ".pwwpppwwp.", ".pwbpppwbp.", ".ppppppppp.", ".ppppppppp.", ".ppppppppp.", ".pp.ppp.pp."] },
+  { who: "📺 Mona Laser", name: "Star Ship", art: [".....b.....", "....bbb....", "....bwb....", "...bbbbb...", ".b.bbbbb.b.", "bbbbbbbbbbb", "bb.bbbbb.bb", "b...p.p...b"] },
+];
+const NEON = { g: "#39ff14", p: "#ff2bd6", b: "#19b5ff", w: "#ffffff" };
+function pixelArt(rows, cell = 14) {
+  const c = document.createElement("canvas"); c.width = rows[0].length * cell; c.height = rows.length * cell; const g = c.getContext("2d");
+  rows.forEach((row, y) => [...row].forEach((q, x) => { if (NEON[q]) { g.fillStyle = NEON[q]; g.fillRect(x * cell, y * cell, cell, cell); } }));
+  return c;
+}
+function retroScore(list, name) {
+  const lines = list.filter(isLine), b = bbox(list);
+  let len = 0; for (const it of lines) for (let i = 1; i < it.pts.length; i++) len += Math.hypot(it.pts[i][0] - it.pts[i - 1][0], it.pts[i][1] - it.pts[i - 1][1]);
+  const colours = new Set(list.filter((it) => it.color && it.kind !== "stamp").map((it) => it.color.toLowerCase())).size;
+  const details = lines.length + list.filter((it) => it.kind === "fill").length + Math.min(3, list.filter((it) => it.kind === "stamp").length);
+  const parts = [
+    ["✏️ How much you drew", Math.round(30 * clamp(len / 2600, 0, 1)), 30, "Draw more lines"],
+    ["🔍 Details", Math.round(25 * clamp(details / 14, 0, 1)), 25, "Add eyes, buttons, patterns…"],
+    ["🌈 Colours", Math.min(25, colours * 5), 25, "Use more colours (5 is the most points)"],
+    ["📏 Size", Math.round(10 * clamp(Math.max(b.w / (pad.width * .5), b.h / (pad.height * .6)), 0, 1)), 10, "Draw it bigger"],
+    ["🏷️ It has a name", name ? 10 : 0, 10, "Type who it is"],
+  ];
+  return { parts, total: parts.reduce((t, p) => t + p[1], 0) };
+}
+const retroOn = () => { try { return !!(window.ArcadeShop && ArcadeShop.heroSkin && ArcadeShop.heroSkin("sketch") === "hero-retro"); } catch { return false; } };
+const retroOwned = () => { try { return !!(window.ArcadeShop && ArcadeShop.load().owned.includes("hero-retro")); } catch { return false; } };
+let retroItems = null, retroName = "";
+function openRetro(again = false) {
+  openDraw("gun"); state.stage = "retro";
+  $("drawStep").textContent = "🕹️ Retro Revival contest"; $("drawTitle").textContent = "Draw your favourite classic arcade character 👾";
+  $("drawSub").textContent = "A space alien, a maze ghost, a jumping hero, a spaceship… Win 1st place to get the Retro Revival skin!";
+  $("nameIn").placeholder = "Who is it?"; $("makeBtn").textContent = "🏆 Show the judges!"; $("drawBack").hidden = false; $("galleryBtn").hidden = true; $("autoBtn").hidden = true;   // (the contest is for YOUR drawing)
+  if (again && retroItems) { setItems(retroItems, false); $("nameIn").value = retroName; }
+}
+function judgeRetro(rnd = Math.random) {
+  retroItems = strokes.slice(); retroName = $("nameIn").value.trim();
+  const me = retroScore(retroItems, retroName);
+  const all = [{ me: true, who: "⭐ YOU", name: retroName || "No name", pts: me.total, pic: makeSprite(retroItems, 150).img },
+    ...RETRO_ART.map((r, i) => ({ who: r.who, name: r.name, pts: 50 + i * 6 + Math.floor(rnd() * 13), pic: pixelArt(r.art) }))]   // robots: 50 to 74
+    .sort((a, b) => b.pts - a.pts || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+  const place = all.findIndex((a) => a.me) + 1, won = place === 1, had = retroOwned();
+  let gave = false;
+  if (won) try { gave = !!(window.ArcadeShop && ArcadeShop.earnHero && ArcadeShop.earnHero("hero-retro", "🕹️ 1st PLACE! The Retro Revival skin is yours — and it's on!")); } catch {}
+  $("retroTitle").textContent = won ? "🏆 1st PLACE!" : `🕹️ You came ${["", "1st", "2nd", "3rd", "4th"][place]}`;
+  $("retroSub").textContent = won ? (gave ? "You won the Retro Revival skin! Your gun and vehicle are neon pixels in battle now. (Turn it off in 🛒 Shop → Hero Skins.)" : had ? "You won again! You already have the Retro Revival skin." : "You won!")
+    : `You need ${all[0].pts - me.total} more point${all[0].pts - me.total === 1 ? "" : "s"} to catch ${all[0].who}. Make your drawing better and try again!`;
+  $("retroCards").innerHTML = "";
+  all.forEach((a, i) => {
+    const el = document.createElement("div"); el.className = "chcard" + (a.me ? " on" : "");
+    const pic = document.createElement("div"); pic.className = "pic"; pic.style.cssText = "background:#14122b;display:grid;place-items:center;height:130px"; a.pic.style.cssText = "max-width:90%;max-height:112px;object-fit:contain"; pic.append(a.pic);
+    el.append(pic); el.insertAdjacentHTML("beforeend", `<b>${["🥇", "🥈", "🥉", "4."][i]} ${esc(a.who)} — ${a.pts}</b><small>${esc(a.name)}</small>`); $("retroCards").append(el);
+  });
+  $("retroWhy").innerHTML = "<b>What the judges said about yours</b>" + me.parts.map(([n, got, max, tip]) => `<div style="margin-top:6px">${n}: <b>${got} / ${max}</b>${got < max ? ` <small>· ${tip}</small>` : " ✅"}</div>`).join("");
+  show("sRetro");
+  return { place, pts: me.total };
+}
+$("retroBtn").onclick = () => openRetro();
+$("retroAgain").onclick = () => openRetro(true);
+$("retroNew").onclick = () => openRetro();
+$("retroBack").onclick = $("drawBack").onclick = () => show("sTitle");
+// The skin itself: a battle sprite as chunky neon green, pink and blue pixels with a dark edge.
+function retroSprite(spr) {
+  if (!retroOn()) return spr;
+  const CELL = 7;
+  const imgs = spr.imgs.map((src) => {
+    const w = Math.max(1, Math.ceil(src.width / CELL)), h = Math.max(1, Math.ceil(src.height / CELL));
+    const t = document.createElement("canvas"); t.width = w; t.height = h;
+    const g = t.getContext("2d", { willReadFrequently: true }); g.drawImage(src, 0, 0, src.width / CELL, src.height / CELL);
+    const im = g.getImageData(0, 0, w, h), d = im.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; if (d[i + 3] < 90) { d[i + 3] = 0; continue; }
+      const r = d[i], gr = d[i + 1], b = d[i + 2], hi = Math.max(r, gr, b), lo = Math.min(r, gr, b), sat = hi ? (hi - lo) / hi : 0;
+      let hue = 0; if (hi > lo) hue = hi === r ? ((gr - b) / (hi - lo) * 60 + 360) % 360 : hi === gr ? (b - r) / (hi - lo) * 60 + 120 : (r - gr) / (hi - lo) * 60 + 240;
+      const c = sat < .18 && hi > 205 ? "#14122b"                                                        // the white sticker edge
+        : sat < .3 || hi < 60 ? ((x + y) % 5 === 0 ? NEON.g : y < h / 2 ? NEON.p : NEON.b)               // pencil lines
+        : hue >= 45 && hue < 170 ? NEON.g : hue >= 170 && hue < 265 ? NEON.b : NEON.p;
+      [d[i], d[i + 1], d[i + 2]] = hexRgb(c); d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    const out = document.createElement("canvas"); out.width = src.width; out.height = src.height;
+    const o = out.getContext("2d"); o.imageSmoothingEnabled = false; o.drawImage(t, 0, 0, w * CELL, h * CELL);
+    return out;
+  });
+  return { ...spr, imgs, img: imgs[0] };
+}
 
 // ======================================================================= 🎁 codes + ⚔️ modes
 const CODES_KEY = "sketch-strike-codes", CODE_ON_KEY = "sketch-strike-code-on", MODE_KEY = "sketch-strike-mode";
@@ -1397,13 +1571,14 @@ const pow = (k) => !!powers[k] && isOwner();
 function refreshOwner() {
   const own = isOwner();
   $("ownerBtn").hidden = $("ownerPauseBtn").hidden = !own;
-  $("autoBtn").hidden = !autoOn();
+  $("autoBtn").hidden = !autoOn() || state.stage === "retro";
 }
 const ACTS = [
   ["next", "⏭️ Next wave / round"], ["wave10", "🔟 Jump to wave 10"], ["wipe", "💣 Wipe out all monsters"],
   ["eraser", "🩷 Spawn the Eraser"], ["rival", "🔴 Spawn a Rival"], ["horde", "👾 +10 monsters"],
   ["minions", "🟦 +5 minions"], ["people", "🧍 +5 people"], ["heal", "❤️ Full health"],
   ["ink100", "✏️ Full ink now"], ["red", "🔴 Spawn a red team"], ["shield", "🛡️ Armor for 20s"],
+  ["coins", "🪙 +500 coins"], ["maxgun", "🔧 Max gun upgrades"], ["nogun", "🔧 Reset gun upgrades"],
 ];
 function renderOwner(msg = "") {
   $("ownPowers").innerHTML = POWERS.map(([k, t]) => `<button class="chip${powers[k] ? " on" : ""}" data-pow="${k}">${t}</button>`).join("")
@@ -1447,6 +1622,9 @@ $("ownActs").onclick = (e) => {
   if (a === "heal") P.hp = P.max;
   if (a === "ink100") game.ink = 100;
   if (a === "shield") P.armorT = 20;
+  if (a === "coins") game.coins += 500;
+  if (a === "maxgun") { for (const u of UPGRADES) if (upOk(u)) game.up[u.k] = UP_MAX; applyUpgrades(); }
+  if (a === "nogun") { game.up = {}; applyUpgrades(); }
   renderOwner(`✅ Done: ${b.textContent}`);
 };
 $("ownReset").onclick = () => { try { localStorage.removeItem("sketch-strike-best"); } catch {} renderOwner("🏆 Best score reset to 0."); };
@@ -1464,6 +1642,86 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyO" && game.on && !e.repeat && !e.metaKey && !e.ctrlKey && isOwner() && !$("sDraw").classList.contains("on") && !$("sResult").classList.contains("on")) { e.preventDefault(); e.stopImmediatePropagation(); openOwner(); }
 }, true);
 refreshOwner();
+
+// ======================================================================= 🔧 gun upgrades (bought with 🪙 coins from monsters, kept for the whole battle)
+const UPGRADES = [
+  { k: "dmg",    name: "💥 Damage",        what: "+25% damage a level",            cost: 15 },
+  { k: "rate",   name: "⚡ Fire speed",     what: "+20% faster shooting a level",   cost: 15 },
+  { k: "range",  name: "🎯 Range",          what: "+15% further a level",           cost: 10 },
+  { k: "speed",  name: "🚀 Bullet speed",   what: "+15% faster bullets a level",    cost: 10, no: ["laser"] },
+  { k: "count",  name: "🔱 Extra bullets",  what: "+1 bullet every shot a level",   cost: 30, no: ["laser"] },
+  { k: "pierce", name: "🧷 Go-through",     what: "bullets go through +1 monster",  cost: 25, no: ["laser", "flame", "water"] },
+];
+const UP_MAX = 5;
+const upCost = (u) => u.cost * ((game.up?.[u.k] || 0) + 1);
+const upOk = (u) => !(u.no || []).includes(G?.kind) && !(u.no || []).includes(G?.type);
+function applyUpgrades() {   // the gun's real stats = its drawing's stats × your upgrades
+  if (!G) return;
+  const B = G.base || (G.base = { dmg: G.dmg, dps: G.dps, rate: G.rate, range: G.range, speed: G.speed, count: G.count || 1, pierce: G.pierce || 0, spread: G.spread || 0, splash: G.splash });
+  const L = game.up || {};
+  G.dmg = B.dmg * (1 + .25 * (L.dmg || 0)); if (B.dps) G.dps = B.dps * (1 + .25 * (L.dmg || 0));
+  if (B.splash) G.splash = B.splash * (1 + .1 * (L.dmg || 0));
+  G.rate = B.rate * (1 + .2 * (L.rate || 0));
+  G.range = B.range * (1 + .15 * (L.range || 0));
+  G.speed = B.speed * (1 + .15 * (L.speed || 0));
+  G.count = B.count + (L.count || 0);
+  if (L.count) G.spread = Math.max(B.spread, .1 + .05 * L.count);
+  G.pierce = B.pierce + (L.pierce || 0);
+  const stars = Object.values(L).reduce((a, b) => a + b, 0);
+  const slot = $("slotGun").lastChild; if (slot && slot.nodeType === 3) slot.textContent = `${G.emoji} ${state.gun.name || G.name}${stars ? " " + "⭐".repeat(Math.min(stars, 5)) + (stars > 5 ? "+" + (stars - 5) : "") : ""}`;
+}
+function renderUpgrades(msg = "") {
+  $("upCoins").textContent = `🪙 ${game.coins || 0}`;
+  $("upGun").innerHTML = msg || `Your gun: <b>${G.emoji} ${esc(state.gun.name || G.name)}</b>`;
+  $("upList").innerHTML = UPGRADES.map((u, i) => {
+    const lv = game.up[u.k] || 0, ok = upOk(u), max = lv >= UP_MAX, c = upCost(u), can = ok && !max && game.coins >= c;
+    return `<button class="upbtn${can ? " can" : ""}" data-up="${u.k}"${ok && !max ? "" : " disabled"}>
+      <span class="lv">${"★".repeat(lv)}${"☆".repeat(UP_MAX - lv)}</span><b>${i + 1}. ${u.name}</b>
+      <span class="cost">${!ok ? "not for this gun" : max ? "MAX!" : `🪙 ${c}`}</span><small>${u.what}</small></button>`;
+  }).join("");
+}
+let upPaused = false;
+function openUpgrades() {
+  if (!game.on || !G) return;
+  if (!game.paused) { game.paused = true; upPaused = true; }
+  $("pause").classList.remove("on");
+  renderUpgrades(); $("upBox").classList.add("on");
+}
+function closeUpgrades() {
+  $("upBox").classList.remove("on");
+  if (game.on) { game.paused = false; last = performance.now(); }
+  upPaused = false;
+}
+function buyUpgrade(k) {
+  const u = UPGRADES.find((x) => x.k === k); if (!u || !upOk(u)) return;
+  const lv = game.up[k] || 0, c = upCost(u);
+  if (lv >= UP_MAX) return renderUpgrades(`${u.name} is already MAX! ⭐`);
+  if (game.coins < c) return renderUpgrades(`❌ You need 🪙 ${c - game.coins} more coins for ${u.name}. Beat more monsters!`);
+  game.coins -= c; game.up[k] = lv + 1; applyUpgrades();
+  renderUpgrades(`✅ ${u.name} is now level ${lv + 1}!`);
+}
+$("upList").onclick = (e) => { const b = e.target.closest("[data-up]"); if (b && !b.disabled) buyUpgrade(b.dataset.up); };
+$("upClose").onclick = closeUpgrades;
+$("upPauseBtn").onclick = openUpgrades;
+$("upBox").onclick = (e) => { if (e.target.id === "upBox") closeUpgrades(); };
+addEventListener("keydown", (e) => {
+  const open = $("upBox").classList.contains("on");
+  if (open) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if ((e.code === "Escape" || e.code === "KeyU") && !e.repeat) closeUpgrades();
+    const n = +e.key; if (n >= 1 && n <= UPGRADES.length && !e.repeat) buyUpgrade(UPGRADES[n - 1].k);
+    return;
+  }
+  if (e.code === "KeyU" && game.on && !e.repeat && !e.metaKey && !e.ctrlKey && !$("ownerBox").classList.contains("on")
+      && !$("sDraw").classList.contains("on") && !$("sResult").classList.contains("on")) { e.preventDefault(); e.stopImmediatePropagation(); openUpgrades(); }
+}, true);
+function upHint() {
+  const cheapest = Math.min(...UPGRADES.filter((u) => upOk(u) && (game.up[u.k] || 0) < UP_MAX).map(upCost));
+  const ready = game.coins >= cheapest, el = $("upHint");
+  const txt = `🪙 ${game.coins}${ready ? " · <kbd>U</kbd> upgrade!" : ""}`;
+  if (el.innerHTML !== txt) el.innerHTML = txt;
+  el.classList.toggle("ready", ready);
+}
 
 // ======================================================================= 🗺️ maps + 📖 chapters
 // lake: what the blobs on the ground are (water slows cars and speeds boats; ice is slippery; lava burns).
@@ -1528,10 +1786,16 @@ function chapterWin() {
   game.on = false;
   const was = chapDone(), first = chapPick >= was;
   if (first) try { localStorage.setItem("sketch-strike-chapters", Math.min(CHAPTERS.length, chapPick + 1)); } catch {}
+  petSave.eggs++; savePetSave();   // 🥚 every chapter win
+  let vlHearts = 0; try { if (window.ArcadeShop && ArcadeShop.valentine) vlHearts = ArcadeShop.valentine.winHeartsOnce("sketch", 15); } catch {}   // 💘 Valentine's: your first chapter win, once
+  let sea = ""; try { if (window.ArcadeShop && ArcadeShop.seasonWin) sea = ArcadeShop.seasonWin("sketch", 15); } catch {}   // 🌸 ☀️ 🍂 the same for the season that is on
   const last = chapPick === CHAPTERS.length - 1, nextMap = !last && MAPS[CHAPTERS[chapPick + 1].map];
   $("overBig").textContent = last ? "🏆 YOU BEAT THE WHOLE STORY!" : `🏆 Chapter ${chapPick + 1} complete!`;
   $("overBig").classList.add("win");
   $("overTxt").innerHTML = `Score <b>${game.score}</b> · ${game.kills} monsters`
+    + `<br>🥚 +1 pet egg!`
+    + (vlHearts ? `<br>💘 +${vlHearts} Valentine's hearts for Monster Attack! (one time only)` : "")
+    + (sea ? `<br>${sea} (Monster Attack!)` : "")
     + (first && !last ? `<br>🔓 Chapter ${chapPick + 2} is open${nextMap && !CHAPTERS.slice(0, chapPick + 1).some((c) => MAPS[c.map] === nextMap) ? ` + a new map: ${nextMap.emoji} ${nextMap.name}` : ""}!` : "");
   $("chapWinRow").hidden = false; $("chapNext").hidden = last;
   setTimeout(() => show("sOver"), 900);
@@ -1629,8 +1893,8 @@ function tip(html, sec = 5) { $("tip").innerHTML = html; $("tip").style.opacity 
 let P, G, V, enemies, bullets, foes, parts, texts, pickups, rocks, lakes, cam, last = 0, allies = [], rivalSprite = null;
 
 function equipGun() {
-  G = { ...typeInfo("gun", state.gun.type, state.gun.seed), type: state.gun.type, sprite: makeSprite(state.gun.strokes, 70, 3) };
-  G.cd = 0; G.spin = 0;
+  G = { ...typeInfo("gun", state.gun.type, state.gun.seed), type: state.gun.type, sprite: retroSprite(makeSprite(state.gun.strokes, 70, 3)) };
+  G.cd = 0; G.spin = 0; applyUpgrades();
   $("slotGun").innerHTML = ""; const g = makeSprite(state.gun.strokes, 30).img; g.style.height = "34px"; $("slotGun").append(g, `${G.emoji} ${state.gun.name || G.name}`);
 }
 // Paper texture: a tile of tiny fibres and specks, made once.
@@ -1717,7 +1981,8 @@ function inLake(x, y) {
   if (MAP.sea) return !MAP.islands.some((o) => Math.hypot(o.x - x, o.y - y) < o.r); return lakes.some((l) => ((x - l.x) / l.rx) ** 2 + ((y - l.y) / l.ry) ** 2 < 1); }
 
 function startBattle() {
-  V = { ...typeInfo("vehicle", state.veh.type, state.veh.seed), type: state.veh.type, sprite: makeSprite(state.veh.strokes, 112, 3) };
+  game.coins = 0; game.up = {};
+  V = { ...typeInfo("vehicle", state.veh.type, state.veh.seed), type: state.veh.type, sprite: retroSprite(makeSprite(state.veh.strokes, 112, 3)) };
   equipGun();
   $("slotVeh").innerHTML = ""; const v = makeSprite(state.veh.strokes, 34).img; v.style.height = "34px"; $("slotVeh").append(v, `${V.emoji} ${state.veh.name || V.name}`);
   game.mode = mode; buildArena();
@@ -1725,7 +1990,9 @@ function startBattle() {
   P = { x: WORLD.w / 2, y: WORLD.h / 2, vx: 0, vy: 0, ang: 0, aim: 0, hp: V.hp, max: V.hp, boostCd: 0, boostT: 0, armorT: 0, hurtT: 0, r: Math.max(26, Math.min(V.sprite.w, V.sprite.h) * .45) };
   enemies = []; bullets = []; foes = []; parts = []; texts = []; pickups = []; allies = [];
   cam = { x: P.x, y: P.y, shake: 0 };
-  Object.assign(game, { on: true, paused: false, wave: 0, score: 0, kills: 0, ink: 0, queue: [], spawnT: 0, breakT: 1.5, time: 0, mode, diff: mode === "chapter" ? chapPick * .12 : 0, lavaT: 0 });
+  game.miniCd = {}; game.freezeT = 0; game.bombs = []; startPet();
+  $("upBox").classList.remove("on");
+  Object.assign(game, { on: true, paused: false, wave: 0, score: 0, kills: 0, ink: 0, coins: 0, up: game.up, queue: [], spawnT: 0, breakT: 1.5, time: 0, mode, diff: mode === "chapter" ? chapPick * .12 : 0, lavaT: 0 });
   $("overBig").textContent = "💥 Erased!"; $("overBig").classList.remove("win"); $("chapWinRow").hidden = true;
   const r = activeReward();
   game.team = r ? { minions: r.minions, people: r.people } : mode === "team" ? { minions: 3, people: 2 } : { minions: 0, people: 0 };
@@ -1778,6 +2045,151 @@ function hurtAlly(a, n) {
   a.hp -= n; a.flash = .12;
   if (a.hp <= 0 && !a.dead) { a.dead = true; puff(a.x, a.y, "#2f6fd6", 10); texts.push({ x: a.x, y: a.y - 20, text: "💔", t: 0 }); }
 }
+// ======================================================================= 🐾 pets (50 of them)
+const PET_RARITY = {
+  common:    { name: "Common",    color: "#7f8c8d", odds: 50,  mult: 1 },
+  rare:      { name: "Rare",      color: "#2f6fd6", odds: 30,  mult: 1.5 },
+  epic:      { name: "Epic",      color: "#8e44ad", odds: 14,  mult: 2.2 },
+  legendary: { name: "Legendary", color: "#e67e22", odds: 5,   mult: 3.2 },
+  mythic:    { name: "Mythic",    color: "#e0245e", odds: 1,   mult: 5 },
+};
+const PET_POWERS = {
+  shoot:  (m) => `Shoots monsters (${Math.round(6 * m)} damage)`,
+  bite:   (m) => `Runs over and bites (${Math.round(10 * m)} damage)`,
+  heal:   (m) => `Heals you ${(1 * m).toFixed(1)} ❤️ a second`,
+  magnet: (m) => `Pulls in ink from far away, +${Math.round(10 * m)}% ink`,
+  coins:  (m) => `+${Math.round(15 * m)}% 🪙 coins`,
+  shield: (m) => `Blocks a hit every ${Math.max(3, Math.round(12 / m))}s`,
+  freeze: (m) => `Slows monsters near you by ${Math.round(Math.min(60, 15 * m))}%`,
+  boom:   (m) => `Drops a bomb every 6s (${Math.round(25 * m)} damage)`,
+  speed:  (m) => `You drive ${Math.round(Math.min(40, 5 * m))}% faster`,
+};
+const PETS = [
+  // common
+  ["puppy","🐶","Puppy","common","bite"], ["kitty","🐱","Kitty","common","bite"], ["mouse","🐭","Mousey","common","coins"],
+  ["bunny","🐰","Bunny","common","speed"], ["hamster","🐹","Hamster","common","coins"], ["frog","🐸","Froggy","common","shoot"],
+  ["chick","🐤","Chick","common","shoot"], ["turtle","🐢","Turtle","common","shield"], ["snail","🐌","Snail","common","shield"],
+  ["bee","🐝","Busy Bee","common","bite"], ["ladybug","🐞","Ladybug","common","heal"], ["fish","🐟","Fishy","common","shoot"],
+  ["piggy","🐷","Piggy Bank","common","coins"], ["sheep","🐑","Sheep","common","heal"], ["duck","🦆","Duck","common","magnet"],
+  // rare
+  ["fox","🦊","Fox","rare","bite"], ["panda","🐼","Panda","rare","heal"], ["koala","🐨","Koala","rare","heal"],
+  ["owl","🦉","Owl","rare","shoot"], ["penguin","🐧","Penguin","rare","freeze"], ["hedgehog","🦔","Hedgehog","rare","shield"],
+  ["raccoon","🦝","Raccoon","rare","magnet"], ["octopus","🐙","Octopus","rare","shoot"], ["crab","🦀","Crab","rare","shield"],
+  ["dolphin","🐬","Dolphin","rare","speed"], ["parrot","🦜","Parrot","rare","shoot"], ["squirrel","🐿️","Squirrel","rare","magnet"],
+  ["wolf","🐺","Wolf","rare","bite"],
+  // epic
+  ["lion","🦁","Lion","epic","bite"], ["tiger","🐯","Tiger","epic","bite"], ["polar","🐻‍❄️","Polar Bear","epic","freeze"],
+  ["shark","🦈","Shark","epic","bite"], ["eagle","🦅","Eagle","epic","shoot"], ["croc","🐊","Croc","epic","bite"],
+  ["unicorn","🦄","Unicorn","epic","heal"], ["trex","🦖","T-Rex","epic","boom"], ["elephant","🐘","Elephant","epic","shield"],
+  ["flamingo","🦩","Flamingo","epic","speed"],
+  // legendary
+  ["dragon","🐲","Dragon","legendary","boom"], ["peacock","🦚","Rainbow Peacock","legendary","coins"], ["genie","🧞","Genie","legendary","coins"],
+  ["robopup","🤖","Robo Pup","legendary","shoot"], ["ghost","👻","Ghosty","legendary","freeze"], ["squid","🦑","Giant Squid","legendary","shoot"],
+  ["cheetah","🐆","Cheetah","legendary","speed"], ["teddy","🧸","Teddy Guardian","legendary","shield"],
+  // mythic
+  ["golddragon","🐉","Golden Dragon","mythic","boom"], ["inkspirit","✒️","Ink Spirit","mythic","magnet"],
+  ["pixel","👾","Pixel Monster","mythic","shoot"], ["cosmicwhale","🐋","Cosmic Whale","mythic","freeze"],
+].map(([id, emoji, name, rarity, power]) => ({ id, emoji, name, rarity, power }));
+const PET_KEY = "sketch-strike-pets", PET_MAX_LV = 5, KILLS_PER_EGG = 25;
+function loadPetSave() {
+  let d = {}; try { d = JSON.parse(localStorage.getItem(PET_KEY)) || {}; } catch {}
+  const owned = {}; for (const [k, n] of Object.entries(d.owned || {})) if (PETS.some((p) => p.id === k)) owned[k] = Math.max(1, Math.min(PET_MAX_LV, Math.floor(+n) || 1));
+  return { owned, eggs: Math.max(0, Math.floor(+d.eggs) || 0), kills: Math.max(0, Math.floor(+d.kills) || 0) % KILLS_PER_EGG, pick: owned[d.pick] ? d.pick : null };
+}
+let petSave = loadPetSave();
+function savePetSave() { try { localStorage.setItem(PET_KEY, JSON.stringify(petSave)); } catch {} }
+const petById = (id) => PETS.find((p) => p.id === id);
+const petMult = (p, lv) => PET_RARITY[p.rarity].mult * (1 + .15 * ((lv || 1) - 1));
+function petEggProgress(n = 1) {   // called on every kill
+  petSave.kills += n;
+  while (petSave.kills >= KILLS_PER_EGG) { petSave.kills -= KILLS_PER_EGG; petSave.eggs++; if (game.on && P) texts.push({ x: P.x, y: P.y - P.r - 40, text: "+🥚 egg!", t: 0 }); }
+  savePetSave();
+}
+function rollPet() {
+  let r = Math.random() * 100, rar = "common";
+  for (const [k, R] of Object.entries(PET_RARITY)) { if (r < R.odds) { rar = k; break; } r -= R.odds; }
+  const pool = PETS.filter((p) => p.rarity === rar);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function hatch() {
+  if (petSave.eggs <= 0) { $("petMsg").textContent = `No eggs yet: beat ${KILLS_PER_EGG - petSave.kills} more monsters for one.`; return; }
+  petSave.eggs--;
+  const p = rollPet(), had = petSave.owned[p.id] || 0;
+  petSave.owned[p.id] = Math.min(PET_MAX_LV, had + 1);
+  if (!petSave.pick) petSave.pick = p.id;
+  savePetSave();
+  const R = PET_RARITY[p.rarity];
+  $("petMsg").innerHTML = `${p.emoji} <b style="color:${R.color}">${R.name}</b> ${esc(p.name)}! ${had ? (had >= PET_MAX_LV ? "(already max level)" : `Level ${petSave.owned[p.id]} now`) : "NEW pet!"}`;
+  renderPets();
+}
+function renderPets() {
+  const n = Object.keys(petSave.owned).length, own = isOwner();
+  $("petCount").textContent = `${n} / ${PETS.length} found`;
+  $("eggTxt").textContent = `🥚 ${petSave.eggs} egg${petSave.eggs === 1 ? "" : "s"} · next egg in ${KILLS_PER_EGG - petSave.kills} monsters`;
+  $("hatchBtn").disabled = petSave.eggs <= 0;
+  $("petOwner").hidden = !own;
+  $("petList").innerHTML = PETS.map((p) => {
+    const lv = petSave.owned[p.id], R = PET_RARITY[p.rarity];
+    if (!lv) return `<div class="petcard locked" style="border-color:${R.color}"><div class="pe">❓</div><b>???</b><span class="rar" style="color:${R.color}">${R.name}</span></div>`;
+    return `<button class="petcard${petSave.pick === p.id ? " on" : ""}" data-pet="${p.id}" style="border-color:${R.color}">
+      ${petSave.pick === p.id ? `<span class="tag">✅ with you</span>` : ""}
+      <div class="pe">${p.emoji}</div><b>${esc(p.name)}</b><span class="rar" style="color:${R.color}">${R.name} · Lv ${lv}${lv >= PET_MAX_LV ? " MAX" : ""}</span>
+      <small>${PET_POWERS[p.power](petMult(p, lv))}</small></button>`;
+  }).join("");
+}
+$("petsBtn").onclick = () => { petSave = loadPetSave(); show("sPets"); $("petMsg").textContent = ""; renderPets(); };
+$("petsBack").onclick = () => show("sTitle");
+$("hatchBtn").onclick = hatch;
+$("petList").onclick = (e) => {
+  const b = e.target.closest("[data-pet]"); if (!b) return;
+  petSave.pick = petSave.pick === b.dataset.pet ? null : b.dataset.pet; savePetSave();
+  const p = petById(b.dataset.pet);
+  $("petMsg").textContent = petSave.pick ? `${p.emoji} ${p.name} will come into battle with you.` : "No pet in battle.";
+  renderPets();
+};
+$("petEggs").onclick = () => { if (!isOwner()) return; petSave.eggs += 10; savePetSave(); $("petMsg").textContent = "👑 +10 eggs"; renderPets(); };
+$("petAll").onclick = () => { if (!isOwner()) return; for (const p of PETS) petSave.owned[p.id] = Math.max(petSave.owned[p.id] || 0, 1); savePetSave(); $("petMsg").textContent = "👑 All 50 pets unlocked"; renderPets(); };
+
+// in battle: the pet you picked follows you and uses its power
+function startPet() {
+  const p = petSave.pick && petById(petSave.pick), lv = p ? petSave.owned[p.id] || 1 : 1;
+  game.pet = p ? { p, lv, m: petMult(p, lv), x: P.x - 60, y: P.y + 40, cd: 1, shieldCd: 0, bob: 0 } : null;
+}
+const petPower = (k) => game.pet && game.pet.p.power === k ? game.pet.m : 0;
+function updatePet(dt) {
+  const pet = game.pet; if (!pet) return;
+  pet.bob += dt; pet.cd -= dt; pet.shieldCd -= dt;
+  let t = null, best = pet.p.power === "bite" ? 420 : 560;
+  for (const e of enemies) { const d = Math.hypot(e.x - pet.x, e.y - pet.y); if (d < best) { best = d; t = e; } }
+  const home = { x: P.x - Math.cos(P.ang) * (P.r + 34), y: P.y - Math.sin(P.ang) * (P.r + 34) };
+  const goal = pet.p.power === "bite" && t ? t : home;
+  const dx = goal.x - pet.x, dy = goal.y - pet.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(700, d * 5);
+  pet.x += dx / d * sp * dt; pet.y += dy / d * sp * dt;
+  const m = pet.m, pw = pet.p.power;
+  if (pw === "shoot" && t && pet.cd <= 0) {
+    pet.cd = .9; const a = Math.atan2(t.y - pet.y, t.x - pet.x), v = 720;
+    bullets.push({ x: pet.x, y: pet.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: 6 * m * (1 + game.wave * .07), life: .9, pierce: 0, kind: "ally", hit: new Set() });
+  } else if (pw === "bite" && t && pet.cd <= 0 && Math.hypot(t.x - pet.x, t.y - pet.y) < t.r + 22) {
+    pet.cd = .55; hurt(t, 10 * m * (1 + game.wave * .07), (t.x - pet.x) * 3, (t.y - pet.y) * 3);
+  } else if (pw === "heal" && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + m * dt); if (Math.random() < dt * 2) puff(P.x, P.y, "#4fc16b", 1); }
+  else if (pw === "boom" && t && pet.cd <= 0) { pet.cd = 6; explode(t.x, t.y, 90, 25 * m * (1 + game.wave * .05)); }
+  else if (pw === "freeze" && Math.random() < dt * 3) for (const e of enemies) if (Math.hypot(e.x - P.x, e.y - P.y) < 220) puff(e.x, e.y, "#8fd3ff", 1);
+}
+function petBlocks() {   // 🛡️ shield pets: block one hit every few seconds
+  const m = petPower("shield"); if (!m || game.pet.shieldCd > 0) return false;
+  game.pet.shieldCd = Math.max(3, 12 / m); puff(P.x, P.y, "#2f6fd6", 8);
+  texts.push({ x: P.x, y: P.y - P.r - 20, text: `${game.pet.p.emoji} blocked!`, t: 0 }); return true;
+}
+function drawPet() {
+  const pet = game.pet; if (!pet) return;
+  const R = PET_RARITY[pet.p.rarity], y = pet.y + Math.sin(pet.bob * 5) * 3;
+  ctx.fillStyle = "#0002"; ctx.beginPath(); ctx.ellipse(pet.x, pet.y + 18, 15, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#fffe"; ctx.strokeStyle = R.color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(pet.x, y, 21, 0, TAU); ctx.fill(); ctx.stroke();
+  if (petPower("shield") && pet.shieldCd <= 0) { ctx.strokeStyle = "#2f6fd6aa"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(P.x, P.y, P.r * 1.35, 0, TAU); ctx.stroke(); }
+  ctx.font = "26px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(pet.p.emoji, pet.x, y + 1);
+}
+
 function updateAllies(dt) {
   allies.forEach((a, i) => {
     let t = null, best = a.kind === "minion" ? 460 : 580;
@@ -1911,6 +2323,9 @@ function hurt(e, dmg, kx = 0, ky = 0, quiet = false) {
 }
 function kill(e) {
   e.dead = true; game.kills++;
+  const coin = Math.max(1, Math.round(e.score / 5 * (1 + .15 * petPower("coins")) * (1 + shopBoost("greed") / 100))); game.coins = (game.coins || 0) + coin;
+  petEggProgress(1);
+  texts.push({ x: e.x + 14, y: e.y - e.r - 14, text: `+🪙${coin}`, t: 0 });
   game.score += Math.round(e.score * (V.scoreMul || 1) * (1 + game.wave * .1));
   for (let i = 0; i < (e.boss ? 40 : 12); i++) { const a = rand(0, TAU), s = rand(40, 260); parts.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(.3, .8), t: 0, color: e.color, size: rand(2, 5), line: true, a }); }
   if (e.boss || Math.random() < .65) pickups.push({ x: e.x, y: e.y, v: e.ink, t: 0 });
@@ -1918,6 +2333,94 @@ function kill(e) {
   if (e.rival) { banner("🔴 RIVAL DOWN!", "+150"); cam.shake = 14; }
 }
 function puff(x, y, color, n) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: rand(-60, 60), vy: rand(-60, 60), life: rand(.15, .35), t: 0, color, size: rand(2, 4) }); }
+
+// ---------------------------------------------------------------- ⚡ mini abilities (keys 1–4 or the buttons)
+const MINIS = [
+  { k: "bomb",   emoji: "💣", name: "Ink Bomb",      cd: 8,  says: "Throws a bomb where you aim: big boom!" },
+  { k: "shield", emoji: "🫧", name: "Bubble Shield", cd: 15, says: "No damage for 4 seconds." },
+  { k: "freeze", emoji: "🧊", name: "Freeze",        cd: 18, says: "Every monster freezes for 3 seconds." },
+  { k: "heal",   emoji: "🩹", name: "Quick Fix",     cd: 20, says: "Fixes 35% of your health." },
+];
+// 🛒 The arcade shop's ⚡ Abilities for Sketch Strike (switched on in the ⚡ bar on the left): each makes one
+// mini ability stronger, or recharges them faster, or gives more coins. 0 when the shop isn't there.
+if (window.ArcadeShop && ArcadeShop.setGame) ArcadeShop.setGame("sketch");
+function shopBoost(k) { try { const v = window.ArcadeShop && ArcadeShop.abilityValue ? Number(ArcadeShop.abilityValue(k, "sketch")) : 0; return v > 0 ? v : 0; } catch (e) { return 0; } }
+function miniReady(m) { return game.on && !((game.miniCd || {})[m.k] > 0); }
+function useMini(i) {
+  const m = MINIS[i]; if (!m || !game.on || game.paused || !P) return;
+  game.miniCd = game.miniCd || {};
+  if (game.miniCd[m.k] > 0) { tip(`${m.emoji} ${m.name} is recharging: ${Math.ceil(game.miniCd[m.k])}s`, 1.2); return; }
+  if (m.k === "bomb") {
+    const w = P.target ? { x: P.target.x, y: P.target.y } : screenToWorld(mouse.x, mouse.y);
+    const d = Math.hypot(w.x - P.x, w.y - P.y), max = 520;
+    const tx = d > max ? P.x + (w.x - P.x) / d * max : w.x, ty = d > max ? P.y + (w.y - P.y) / d * max : w.y;
+    game.bombs = game.bombs || [];
+    game.bombs.push({ x: P.x, y: P.y, sx: P.x, sy: P.y, tx, ty, t: 0, life: .55, k: 1 + shopBoost("bomb") / 100 });
+  } else if (m.k === "shield") {
+    const sec = 4 * (1 + shopBoost("shield") / 100);
+    P.shieldT = sec; banner("🫧 BUBBLE SHIELD", `no damage for ${+sec.toFixed(1)} seconds`);
+  }
+  else if (m.k === "freeze") {
+    game.freezeT = 3 * (1 + shopBoost("freeze") / 100);
+    for (const e of enemies) puff(e.x, e.y, "#8fd3ff", 6);
+    banner("🧊 FREEZE!", "every monster is frozen"); cam.shake = Math.max(cam.shake, 5);
+  } else if (m.k === "heal") {
+    const add = Math.round(P.max * .35 * (1 + shopBoost("heal") / 100)); P.hp = Math.min(P.max, P.hp + add);
+    texts.push({ x: P.x, y: P.y - P.r - 20, text: `+❤️${add}`, t: 0 });
+    for (let j = 0; j < 14; j++) puff(P.x, P.y, "#4fc16b", 1);
+  }
+  game.miniCd[m.k] = m.cd / (1 + shopBoost("swift") / 100);   // ⏱️ Fast Recharge
+  game.miniMax = game.miniMax || {}; game.miniMax[m.k] = game.miniCd[m.k];
+  renderMinis();
+}
+function tickMinis(dt) {
+  const cd = game.miniCd || {};
+  for (const k in cd) cd[k] -= dt;
+  if (game.freezeT > 0) game.freezeT -= dt;
+  if (P.shieldT > 0) P.shieldT -= dt;
+  for (const b of game.bombs || []) {
+    b.t += dt; const k = Math.min(1, b.t / b.life);
+    b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k; b.h = Math.sin(k * Math.PI) * 90;
+    if (k >= 1 && !b.done) { b.done = true; explode(b.tx, b.ty, 150 * Math.sqrt(b.k || 1), (70 + game.wave * 4) * (b.k || 1)); }
+  }
+  game.bombs = (game.bombs || []).filter((b) => !b.done);
+}
+function drawMinis() {
+  for (const b of game.bombs || []) {
+    ctx.fillStyle = "#0002"; ctx.beginPath(); ctx.ellipse(b.x, b.y + 6, 12, 5, 0, 0, TAU); ctx.fill();
+    ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("💣", b.x, b.y - b.h);
+  }
+  if (P.shieldT > 0) {
+    const a = P.shieldT < 1 && Math.floor(game.time * 10) % 2 ? .25 : .55;
+    ctx.fillStyle = `rgba(140,210,255,${a * .35})`; ctx.strokeStyle = `rgba(80,170,240,${a})`; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(P.x, P.y - (V.fly ? 22 : 0), P.r * 1.8, 0, TAU); ctx.fill(); ctx.stroke();
+  }
+  if (game.freezeT > 0) for (const e of enemies) {
+    ctx.fillStyle = "rgba(160,220,255,.45)"; ctx.strokeStyle = "#5fb4ec"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.1, 0, TAU); ctx.fill(); ctx.stroke();
+  }
+}
+function renderMinis() {
+  const box = $("minis"); if (!box) return;
+  if (!box.children.length) {
+    box.innerHTML = MINIS.map((m, i) => `<button data-mini="${i}" title="${m.name}: ${m.says}"><kbd>${i + 1}</kbd>${m.emoji}<small>${m.name}</small><i></i><b></b></button>`).join("");
+    box.onclick = (e) => { const b = e.target.closest("[data-mini]"); if (b) { useMini(+b.dataset.mini); b.blur(); } };
+  }
+  MINIS.forEach((m, i) => {
+    const b = box.children[i], left = Math.max(0, (game.miniCd || {})[m.k] || 0);
+    b.classList.toggle("ready", left <= 0);
+    b.querySelector("i").style.height = (left / ((game.miniMax || {})[m.k] || m.cd) * 100) + "%";
+    const t = left > 0 ? String(Math.ceil(left)) : "";
+    if (b.querySelector("b").textContent !== t) b.querySelector("b").textContent = t;
+  });
+}
+addEventListener("keydown", (e) => {
+  if (!game.on || game.paused || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ($("upBox").classList.contains("on") || $("ownerBox").classList.contains("on")) return;
+  if (/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "")) return;
+  const n = /^Digit([1-4])$/.exec(e.code) || /^Numpad([1-4])$/.exec(e.code);
+  if (n) { e.preventDefault(); useMini(+n[1] - 1); }
+});
 
 function useBoost() {
   if (P.boostCd > 0) return;
@@ -1927,7 +2430,8 @@ function useBoost() {
 }
 
 function damagePlayer(n) {
-  if (P.boostT > 0 || pow("god")) return;
+  if (P.boostT > 0 || pow("god") || P.shieldT > 0) return;
+  if (petBlocks()) return;
   let m = 1 - (V.armor || 0);
   if (P.armorT > 0) m *= .2;
   if (V.dive && inLake(P.x, P.y)) m *= .5;
@@ -1965,7 +2469,7 @@ function update(dt) {
   const D = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   const pool = inLake(P.x, P.y), wet = pool && MAP.lake === "water", icy = pool && MAP.lake === "ice", hot = pool && MAP.lake === "lava" && !V.fly;
   if (hot) { game.lavaT -= dt; damagePlayer(22 * dt); if (game.lavaT <= 0) { game.lavaT = .15; puff(P.x + rand(-20, 20), P.y + rand(-20, 20), "#ff6a2b", 2); } if (Math.random() < dt * 1.5) tip("🔥 Lava burns! Get out!", 1.2); }
-  let top = V.speed * (P.boostT > 0 ? 1.8 : 1) * (pow("speed") ? 1.7 : 1);
+  let top = V.speed * (P.boostT > 0 ? 1.8 : 1) * (pow("speed") ? 1.7 : 1) * (1 + Math.min(.4, .05 * petPower("speed")));
   if (pow("ink")) game.ink = 100;
   if (!V.fly) top *= V.water ? (wet ? 1.3 : .7) : wet ? .65 : 1;
   if (!V.fly && !wet && MAP.ground) top *= MAP.ground;
@@ -2049,13 +2553,16 @@ function update(dt) {
   }
   bullets = bullets.filter((b) => !b.gone && b.life > 0);
 
+  tickMinis(dt); updatePet(dt);
   // monsters
   for (const e of enemies) {
+    if (game.freezeT > 0) { e.flash -= dt; e.vx = e.vy = 0; e.mvx = e.mvy = 0; continue; }   // 🧊 frozen: no moving, biting or shooting
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
     let tgt = null, gd = d;
     for (const a of allies) { const q = Math.hypot(a.x - e.x, a.y - e.y); if (q < gd) { gd = q; tgt = a; } }
     const gx = tgt ? tgt.x - e.x : dx, gy = tgt ? tgt.y - e.y : dy; gd = gd || 1;
     let sp = e.speed, tx = gx / gd, ty = gy / gd;
+    if (petPower("freeze") && d < 220) sp *= 1 - Math.min(.6, .15 * petPower("freeze"));   // 🐧 freeze pets slow monsters near you
     if (e.shoots) {
       const keep = e.keep || 260;
       if (gd < keep) { tx = -tx; ty = -ty; sp *= .7; } else if (gd < keep + 80) sp *= .15;
@@ -2106,8 +2613,8 @@ function update(dt) {
   for (const p of pickups) {
     p.t += dt;
     const d = Math.hypot(P.x - p.x, P.y - p.y);
-    if (d < 170) { p.x += (P.x - p.x) / d * 420 * dt; p.y += (P.y - p.y) / d * 420 * dt; }
-    if (d < P.r + 10) { p.got = true; game.ink = Math.min(100, game.ink + p.v); }
+    if (d < (petPower("magnet") ? 480 : 170)) { p.x += (P.x - p.x) / d * 420 * dt; p.y += (P.y - p.y) / d * 420 * dt; }
+    if (d < P.r + 10) { p.got = true; game.ink = Math.min(100, game.ink + p.v * (1 + .1 * petPower("magnet"))); }
   }
   pickups = pickups.filter((p) => !p.got && p.t < 20);
 
@@ -2278,6 +2785,10 @@ function drawSprite(s, x, y, ang, alpha = 1, opt = {}) {
   ctx.restore();
 }
 
+// 🛒 Arcade shop background (Backgrounds tab): it fills the space around the page and gives the
+// paper a light tint (its sky colour at the top, its horizon colour at the bottom). null = the map's own look.
+function arcadeBg() { try { return window.ArcadeShop && ArcadeShop.bgSkin ? ArcadeShop.bgSkin() : null; } catch (e) { return null; } }
+function hexA(h, a) { return "rgba(" + [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",") + "," + a + ")"; }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = "#fbf7ea"; ctx.fillRect(0, 0, VW, VH);
@@ -2286,7 +2797,10 @@ function render() {
   const x0 = cam.x - VW / 2 - 60, x1 = cam.x + VW / 2 + 60, y0 = cam.y - VH / 2 - 60, y1 = cam.y + VH / 2 + 60;
 
   // outside the page: darker, so the edge is easy to see
-  ctx.fillStyle = MAP.dark ? "#120d0b" : "#e6dfcd"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const BG = arcadeBg();
+  if (BG) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, BG.sky); g.addColorStop(1, BG.fog || BG.sky); ctx.fillStyle = g; }
+  else ctx.fillStyle = MAP.dark ? "#120d0b" : "#e6dfcd";
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   if (!paperPat) paperPat = ctx.createPattern(paperTile, "repeat");
   ctx.fillStyle = paperPat; ctx.fillRect(Math.max(0, x0), Math.max(0, y0), Math.min(WORLD.w, x1) - Math.max(0, x0), Math.min(WORLD.h, y1) - Math.max(0, y0));
   for (const st of MAP === MAPS.notebook ? stains : []) {   // old coffee-cup rings
@@ -2301,6 +2815,7 @@ function render() {
     ctx.stroke();
     ctx.strokeStyle = "#f2a7a7"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(120, WORLD.h); ctx.stroke();
   } else drawGround(wx0, wy0, wx1, wy1);
+  if (BG && wx1 > wx0 && wy1 > wy0) { const tg = ctx.createLinearGradient(0, wy0, 0, wy1); tg.addColorStop(0, hexA(BG.sky, MAP.dark ? .22 : .14)); tg.addColorStop(1, hexA(BG.fog || BG.sky, MAP.dark ? .26 : .22)); ctx.fillStyle = tg; ctx.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0); }
   ctx.strokeStyle = MAP.dark ? "#e8eaf6" : "#26221d"; ctx.lineWidth = 4; ctx.strokeRect(0, 0, WORLD.w, WORLD.h);
   for (const d of doodles) if (d.x > x0 - 50 && d.x < x1 + 50 && d.y > y0 - 50 && d.y < y1 + 50) drawDoodle(d);
 
@@ -2429,6 +2944,7 @@ function render() {
   const hpK = P.hp / P.max, cracks = hpK < .25 ? 6 : hpK < .5 ? 3 : 0;
   const squash = clamp(Math.hypot(P.vx, P.vy) / V.speed - 1, 0, .6) * .12 + (P.boostT > 0 ? .06 : 0);
   drawSprite(V.sprite, P.x, P.y - fly, P.ang, (P.hurtT > 0 && Math.floor(game.time * 30) % 2 ? .4 : 1) * sink, { cracks, squash });
+  drawPet(); drawMinis();
   if (P.armorT > 0) { ctx.strokeStyle = "#2f6fd6"; ctx.lineWidth = 3; wobblyBlob(P.x, P.y - fly, P.r * 1.5, 7, 16, .05); ctx.stroke(); }
   const kick = G.kickT > 0 ? G.kickT * 60 : 0;   // the gun jolts back when it fires
   drawSprite(G.sprite, P.x - Math.cos(P.aim) * kick, P.y - fly - Math.sin(P.aim) * kick, P.aim);
@@ -2487,13 +3003,14 @@ function hud() {
   $("hpTxt").textContent = `❤️ ${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
   $("hpBar").style.width = Math.max(0, P.hp / P.max * 100) + "%";
   $("inkTxt").textContent = Math.floor(game.ink); $("inkBar").style.width = game.ink + "%";
-  $("waveTxt").textContent = game.mode === "chapter" ? `📖 Ch.${chapPick + 1} · Wave ${game.wave}/${CHAPTERS[chapPick].waves}` : `${game.mode === "team" ? "⚔️ Round" : "Wave"} ${game.wave}`; $("scoreTxt").textContent = `Score ${game.score}`;
+  $("waveTxt").textContent = game.mode === "chapter" ? `📖 Ch.${chapPick + 1} · Wave ${game.wave}/${CHAPTERS[chapPick].waves}` : `${game.mode === "team" ? "⚔️ Round" : "Wave"} ${game.wave}`; $("scoreTxt").textContent = `Score ${game.score}`; upHint();
   const nm = allies.filter((a) => a.kind === "minion").length, np = allies.length - nm;
   $("leftTxt").innerHTML = (game.mode === "team" ? `<span class="teamtxt">🔵 you + ${allies.length} vs 🔴 ${enemies.length + game.queue.length}</span>` : `👾 ${enemies.length + game.queue.length} left`)
     + (allies.length && game.mode !== "team" ? `<br><span class="teamtxt">🤝 ${nm ? `🟦 ${nm}` : ""} ${np ? `🧍 ${np}` : ""}</span>` : "");
   const name = V.ability === "armor" ? "🛡️ Armor" : "💨 Boost";
   $("boostTxt").textContent = P.boostCd > 0 ? `${name} in ${Math.ceil(P.boostCd)}s` : `Space: ${name} ✅`;
   $("inkFull").style.display = game.ink >= 100 ? "block" : "none";
+  renderMinis();
 }
 
 let fps = 0, fpsN = 0, fpsT = 0;
@@ -2516,7 +3033,7 @@ try {
   if (best) $("bestTxt").textContent = `🏆 Best score: ${best}`;
   if (localStorage.getItem("sketch-strike-last")) $("lastBtn").style.display = "";
 } catch {}
-window.__sketch = { analyze, shapeGuess, matchWords, state, game };   // (for testing)
+window.__sketch = { openRetro, judgeRetro, retroScore, setItems, analyze, shapeGuess, matchWords, state, game };   // (for testing)
 </script>
 </body>
 </html>
